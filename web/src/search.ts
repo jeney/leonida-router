@@ -1,11 +1,11 @@
 /** Quota path search, the quick version of solver/cpp/search.cpp: same moves, same costs, one core, about 2 seconds. */
-import type { Prepared } from './plan';
+import { areas, type Prepared } from './plan';
 
 export class Search {
   n: number; L = 0; o: number[] = []; pos: Int32Array; private at: Int32Array; private cnt: Int32Array; private inG: number[][];
-  private site: Int32Array; private grp: Int32Array; private unit: Int32Array; private clu: Int32Array; private stop: Float64Array;
+  private site: Int32Array; private grp: Int32Array; private unit: Int32Array; private stop: Float64Array;
   private st: Float64Array; private en: Float64Array; private need: Int32Array; private near: Int32Array[] = []; private sel: number[] = [];
-  private cm: number[][] = []; private byUnit: number[][]; private byGroup: number[][]; private seed: number;
+  cm: number[][] = []; private isin: Uint8Array[] = []; private byUnit: number[][]; private byGroup: number[][]; private seed: number;
 
   constructor(private T: Float32Array, private S: number, private p: Prepared, st?: ArrayLike<number> | null, en?: ArrayLike<number> | null, seed = 1) {
     const ts = p.tasks, n = (this.n = ts.length), gi = new Map<string, number>(), ui = new Map<string, number>();
@@ -21,13 +21,7 @@ export class Search {
       const u = new Set(this.byGroup[i].map(t => this.unit[t])).size, k = (this.need[i] = Math.min(p.need.get(g)!, u));
       for (const t of this.byGroup[i]) if (u > k || this.byUnit[this.unit[t]].length > 1) this.sel.push(t);
     }
-    // off-road trips: tasks within 90 s of each other
-    this.clu = new Int32Array(n).fill(-1);
-    const off = ts.map((t, i) => (t.off ? i : -1)).filter(i => i >= 0);
-    for (const i of off) if (this.clu[i] < 0) {
-      const c = this.cm.length, q = [i]; this.cm.push([]); this.clu[i] = c;
-      while (q.length) { const a = q.pop()!; this.cm[c].push(a); for (const b of off) if (this.clu[b] < 0 && this.d(a, b) <= 90) { this.clu[b] = c; q.push(b); } }
-    }
+    this.cm = areas(ts, T, S); this.isin = this.cm.map(m => { const f = new Uint8Array(n); for (const t of m) f[t] = 1; return f; });
     const K = Math.min(16, n - 1), ds = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) ds[j] = this.d(i, j);
@@ -57,8 +51,47 @@ export class Search {
   total() { let s = 0; for (let i = 0; i <= this.o.length; i++) s += this.lk(this.a(i - 1), this.a(i)); for (const t of this.o) s += this.stop[t]; return this.o.length ? s : 0; }
   best(t: number): [number, number] { let c = Infinity, b = 0; for (let i = 0; i <= this.o.length; i++) { const v = this.ins(t, i); if (v < c) { c = v; b = i; } } return [c, b]; }
   set(o: number[]) { this.o = []; this.pos.fill(-1); this.at.fill(-1); this.cnt.fill(0); this.inG.forEach(l => (l.length = 0)); for (const t of o) { this.pos[t] = this.o.length; this.o.push(t); this.put(t); } this.L = this.total(); }
+  /** Take over a finished order as it is. False when it does not fit the targets any more. */
+  load(ids: string[]) {
+    const m = new Map(this.p.tasks.map((t, i) => [t.id, i])), o: number[] = [], u = new Set<number>(), c = new Int32Array(this.need.length);
+    for (const id of ids) { const t = m.get(id); if (t === undefined || u.has(this.unit[t])) return false; u.add(this.unit[t]); c[this.grp[t]]++; o.push(t); }
+    if (c.some((x, g) => x !== this.need[g])) return false; this.set(o); return true;
+  }
   free(t: number) { return this.pos[t] < 0 && this.at[this.unit[t]] < 0 && this.cnt[this.grp[t]] < this.need[this.grp[t]]; }
 
+  private bestNear(t: number): [number, number] { let c = Infinity, b = -1; for (const q of this.near[t]) { const p = this.pos[q]; if (p >= 0) for (let i = p; i <= p + 1; i++) { const v = this.ins(t, i); if (v < c) { c = v; b = i; } } } return b < 0 ? this.best(t) : [c, b]; }
+  /** Fill missing targets, cheapest first; `ban` marks tasks that may not be used. */
+  fill(ban?: Uint8Array, quick = false) {
+    for (;;) {
+      let bc = Infinity, bt = -1, bi = 0;
+      for (let g = 0; g < this.need.length; g++) if (this.cnt[g] < this.need[g]) for (const t of this.byGroup[g]) if (!ban?.[t] && this.at[this.unit[t]] < 0) { const [v, i] = quick ? this.bestNear(t) : this.best(t); if (v < bc) { bc = v; bt = t; bi = i; } }
+      if (bt < 0) return; this.insert(bt, bi);
+    }
+  }
+  /** Leave an island or remote area completely and fill the targets elsewhere. What only this area has comes back. */
+  drop(c: number) {
+    const m = this.cm[c].filter(t => this.pos[t] >= 0); if (!m.length) return false;
+    for (const t of m) this.remove(this.pos[t]); this.fill(this.isin[c], true); this.fill(); return true;
+  }
+  /** Go there for everything useful, in place of the most expensive items elsewhere. */
+  visit(c: number) {
+    let any = false;
+    for (const x of this.cm[c]) {
+      if (this.pos[x] >= 0 || this.at[this.unit[x]] >= 0) continue;
+      let y = -1, bg = -Infinity; for (const t of this.inG[this.grp[x]]) if (!this.isin[c][t]) { const v = this.gain(this.pos[t]); if (v > bg) { bg = v; y = t; } }
+      if (y < 0) continue; this.remove(this.pos[y]); this.insert(x, this.best(x)[1]); any = true;
+    }
+    return any;
+  }
+  /** Try every area once in both directions; tidy up the order before judging. */
+  sweep(ms: number) {
+    const t0 = performance.now(); if (!this.sel.length) return; const each = Math.max(2, Math.min(25, ms / Math.max(1, 2 * this.cm.length)));
+    const ids = this.cm.map((_, i) => i); for (let i = ids.length - 1; i > 0; i--) { const j = this.ri(i + 1); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    for (const c of ids) for (const way of [0, 1]) {
+      if (performance.now() - t0 > ms) return; const keep = this.o.slice(), l = this.L;
+      if (!(way ? this.drop(c) : this.visit(c))) continue; this.anneal(each, 2); if (this.L >= l - 1e-6) this.set(keep);
+    }
+  }
   /** Start from a known order: keep what is still wanted, aim it at the start, then fill the gaps. */
   warm(ids: string[]) {
     const m = new Map(this.p.tasks.map((t, i) => [t.id, i])), o: number[] = [], u = new Set<number>(), c = new Int32Array(this.need.length);
@@ -70,11 +103,7 @@ export class Search {
       if (s < bl) { bl = s; best = q; }
     }
     this.set(best);
-    for (;;) {
-      let bc = Infinity, bt = -1, bi = 0;
-      for (let t = 0; t < this.n; t++) if (this.free(t)) { const [v, i] = this.best(t); if (v < bc) { bc = v; bt = t; bi = i; } }
-      if (bt < 0) break; this.insert(bt, bi);
-    }
+    this.fill();
   }
   greedy(first = -1) {
     this.set([]);
@@ -110,22 +139,17 @@ export class Search {
         const rv = this.rnd() < 0.5, x = this.a(j - 1), z = this.a(j), h = rv ? b : a, t = rv ? a : b, l = this.a(i - 1), rr = this.a(i + len);
         const e = this.lk(l, rr) - this.lk(l, a) - this.lk(b, rr) - this.lk(x, z) + this.lk(x, h) + this.lk(t, z);
         if (ok(e)) { const s = o.splice(i, len); if (rv) s.reverse(); o.splice(j > i ? j - len : j, 0, ...s); this.re(Math.min(i, j), Math.max(i + len, j)); this.L += e; }
-      } else if (sel.length && (r < 0.9998 || !this.cm.length)) {
+      } else if (sel.length && (r < 0.9995 || !this.cm.length)) {
         const x = sel[this.ri(sel.length)]; if (this.pos[x] >= 0) continue;
         let y = this.at[this.unit[x]];
-        if (y < 0) { const l = this.inG[this.grp[x]]; if (!l.length) continue; let bg = -1; for (let q = 0; q < 3; q++) { const c = l[this.ri(l.length)], v = this.gain(this.pos[c]); if (v > bg) { bg = v; y = c; } } }
+        if (y < 0) { const l = this.inG[this.grp[x]]; if (!l.length) continue; let bg = -Infinity; for (let q = 0; q < 3; q++) { const c = l[this.ri(l.length)], v = this.gain(this.pos[c]); if (v > bg) { bg = v; y = c; } } }
         const py = this.pos[y], g = this.gain(py), l = this.a(py - 1), rr = this.a(py + 1);
         let bc = this.lk(l, x) + this.lk(x, rr) - this.lk(l, rr) + this.stop[x], bi = py;
         for (const q of near[x]) { const p = this.pos[q]; if (p < 0) continue; for (let i = p; i <= p + 1; i++) if (i !== py && i !== py + 1) { const c = this.ins(x, i); if (c < bc) { bc = c; bi = i > py ? i - 1 : i; } } }
         if (ok(bc - g)) { this.remove(py); this.insert(x, bi); }
       } else if (this.cm.length) {
-        const c = this.ri(this.cm.length), keep = o.slice(), kl = this.L; let any = false;
-        for (const x of this.cm[c]) {
-          if (this.pos[x] >= 0 || this.at[this.unit[x]] >= 0) continue;
-          let y = -1, bg = -1; for (const t of this.inG[this.grp[x]]) if (this.clu[t] !== c) { const v = this.gain(this.pos[t]); if (v > bg) { bg = v; y = t; } }
-          if (y < 0) continue; this.remove(this.pos[y]); this.insert(x, this.best(x)[1]); any = true;
-        }
-        if (any && !ok(this.L - kl)) this.set(keep);
+        const c = this.ri(this.cm.length), keep = o.slice(), kl = this.L;
+        if ((this.rnd() < 0.5 ? this.drop(c) : this.visit(c)) && !ok(this.L - kl)) this.set(keep);
       }
       if (this.L < bl - 1e-7) { bl = this.L; best = this.o.slice(); }
     }
@@ -162,4 +186,26 @@ export class Search {
     }
   }
   direct = 0;
+  /** What one choice is worth: seconds the route gains by using this item rather than the next best one (chosen),
+   *  or seconds it would lose by using it (not chosen). `other` is the item it is compared with. */
+  why(t: number): { s: number; other: number } {
+    const keep = this.o.slice(), l = this.L; let other = -1;
+    if (this.pos[t] >= 0) {
+      const ban = new Uint8Array(this.n); ban[t] = 1; const had = new Set(this.o); this.remove(this.pos[t]); this.fill(ban); other = this.o.find(x => !had.has(x)) ?? -1;
+      if (other < 0) { this.set(keep); return { s: Infinity, other }; }
+    } else {
+      const u = this.at[this.unit[t]], g = this.grp[t]; let bg = -Infinity; this.insert(t, this.best(t)[1]);
+      if (u >= 0) other = u; else for (const y of this.inG[g]) if (y !== t) { const v = this.gain(this.pos[y]); if (v > bg) { bg = v; other = y; } }
+      if (other >= 0) this.remove(this.pos[other]);
+    }
+    this.tidy(); const s = this.L - l; this.set(keep); return { s, other };
+  }
+  /** Cost of a whole visit: what the route saves without it (or, if it is not visited, what going there adds). */
+  trip(c: number): { s: number; used: number[] } {
+    const keep = this.o.slice(), l = this.L, used = this.cm[c].filter(t => this.pos[t] >= 0);
+    if (used.length) { for (const t of used) this.remove(this.pos[t]); const s = l - this.L; this.set(keep); return { s, used }; }
+    const any = this.visit(c); this.tidy(); const s = any ? this.L - l : Infinity; this.set(keep); return { s, used };
+  }
+  /** Quick, repeatable clean-up of the order: move single stops while that helps. */
+  private tidy() { for (let pass = 0; pass < 2; pass++) for (const t of this.o.slice()) { const p = this.pos[t], g = this.gain(p); let bc = g - 1e-6, bi = -1; for (const q of this.near[t]) { const i0 = this.pos[q]; if (i0 >= 0) for (let i = i0; i <= i0 + 1; i++) if (i !== p && i !== p + 1) { const v = this.ins(t, i); if (v < bc) { bc = v; bi = i; } } } if (bi >= 0) { this.remove(p); this.insert(t, bi > p ? bi - 1 : bi); } } }
 }

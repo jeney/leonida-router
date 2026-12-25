@@ -81,7 +81,7 @@ def run(cfg_path=None) -> dict:
     g = graph.build_graph(raw["roads"]["features"], water, cfg["graph"], json.loads(gov.read_text()) if gov.exists() else {})
     print("access and travel-time matrix ...")
     direct = access.site_access(sites, g, water, cfg)
-    nodes, ids, edges = access.contract(g, {s["node"] for s in sites})
+    nodes, ids, edges = access.contract(g, {s["node"] for s in sites} | {n for s in sites for _, _, n in s.get("sail", ())})
     T = access.matrix(sites, nodes, ids, edges, direct, cfg)
 
     by_id = {p["id"]: p for p in points}

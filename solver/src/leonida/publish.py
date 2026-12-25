@@ -68,8 +68,9 @@ def run(data) -> dict:
         if p.get("hideout_of"):
             r["h"] = p["hideout_of"]
         tasks.append(r)
+    early = {c["id"]: c.get("open_early", True) for c in cfg["categories"]}  # only a first guess for "what I can do now"
     keep = ("id", "label", "class", "need", "game_total", "unit", "note", "stop_s", "display", "bonus")
-    cats = [{**{k: c[k] for k in keep if c.get(k) is not None}, "now": c.get("available_now", True), "std": c.get("enabled", True)} for c in data["cats"].values()]
+    cats = [{**{k: c[k] for k in keep if c.get(k) is not None}, "now": c.get("available_now", True), "std": c.get("enabled", True), "ready": early.get(c["id"], True)} for c in data["cats"].values()]
     rank = plan.saved_plan("sets")
     build_id = hashlib.sha256(q.tobytes() + json.dumps(tasks).encode()).hexdigest()[:12]
     sizes = {"points.json": _dump("points.json", {
@@ -83,6 +84,7 @@ def run(data) -> dict:
         "build": build_id, "nodes": np.round(data["node_xy"] * 100).astype(int).ravel().tolist(),
         "edges": [[a, b, round(ln, 1), k, *flat(simplify(ch, 0.03))] for a, b, ln, k, ch in data["edges"]],
         "ways": {i: flat(simplify(s["way"], 0.12)) for i, s in enumerate(data["sites"]) if s.get("offroad") and len(s.get("way", ())) > 1},
+        "sail": {i: [[k, t, data["ids"][n]] for t, k, n in s["sail"] if n in data["ids"]] for i, s in enumerate(data["sites"]) if s["mode"] == "boat"},
         "direct": [[int(a), int(b), round(float(d[a, b]), 1)] for a, b in zip(i, j)]})
     sizes["base.json"] = _dump("base.json", {
         "land": [[flat(simplify(r, 0.03)) for r in poly if len(r) > 3] for poly in raw["land"]],

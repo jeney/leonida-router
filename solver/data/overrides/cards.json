@@ -1,0 +1,26 @@
+{
+  "_comment": "Card pins whose name was missing or misspelled, and cards that had no pin. Matched by hand from the spot descriptions in public guides (listed per entry). 'approx' positions are estimated from a street or a neighbouring shop: move them on the page if they are off.",
+  "rename": {
+    "hidden-package-004": {"type": "Los Santos Pounders card", "name": "Los Santos Pounders card: Dravy Mease (Yellow)", "source": "https://www.pushsquare.com/guides/gta-6-los-santos-pounders-card-locations"},
+    "collectible-card-110": {"type": "Los Santos Pounders card", "name": "Los Santos Pounders card: Granian Beach", "source": "https://www.powerpyx.com/gta-6-los-santos-pounders-collectible-card-set-locations/"},
+    "card-los-santos-pounders-002": {"name": "Los Santos Pounders card: Benjamin Quintana"},
+    "card-los-santos-pounders-004": {"name": "Los Santos Pounders card: Dravy Mease (Deep Red)"},
+    "card-los-santos-pounders-001": {"name": "Los Santos Pounders card: Laki Maivia (Bronze)"},
+    "card-los-santos-pounders-014": {"name": "Los Santos Pounders card: Laki Maivia (Gold)"},
+    "card-los-santos-pounders-005": {"name": "Los Santos Pounders card: Randolph Topolski (Silver)"},
+    "card-los-santos-pounders-008": {"name": "Los Santos Pounders card: Sione Apa (Silver)"},
+    "card-los-santos-pounders-011": {"name": "Los Santos Pounders card: Maximus Goldbart (Yellow)"},
+    "card-los-santos-pounders-013": {"name": "Los Santos Pounders card: Maximus Goldbart (Silver)"},
+    "collectible-card-113": {"type": "Los Santos Panic card", "name": "Los Santos Panic card: Quinton Allen (Gold)", "source": "https://www.theclick.gg/gta-6-los-santos-panic-card-locations/"},
+    "card-los-santos-panic-011": {"name": "Los Santos Panic card: Quinton Allen (Bronze)"},
+    "card-los-santos-panic-007": {"name": "Los Santos Panic card: Chibuike Bello (Bronze)"},
+    "card-los-santos-panic-012": {"name": "Los Santos Panic card: Chibuike Bello (Gold)"},
+    "card-los-santos-panic-008": {"name": "Los Santos Panic card: Terrance Ericks (Bronze)"}
+  },
+  "add": [
+    {"id": "guide-card-ericks-silver", "type": "Los Santos Panic card", "name": "Los Santos Panic card: Terrance Ericks (Silver)", "x": 500.6, "y": 441.2,
+     "description": "Brock's Antiques, just west of Roval Jewelry: on the board in the staff room. Position estimated.", "source": "https://www.theclick.gg/gta-6-los-santos-panic-card-locations/"},
+    {"id": "guide-card-maivia-silver", "type": "Los Santos Pounders card", "name": "Los Santos Pounders card: Laki Maivia (Silver)", "x": 569.6, "y": 488.0,
+     "description": "Light blue apartments on Atlantic Avenue at Viola Street: open rooftop area, beside the sports bag. Position estimated.", "source": "https://gtadb.net/articles/gta-6-los-santos-pounders-trading-card-locations/"}
+  ]
+}

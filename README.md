@@ -11,10 +11,15 @@ Scope decisions live in [`config/scope.json`](config/scope.json). The routing de
 
 ## The page
 
-- **Route**: say where you are (tap the map or search a place), get the next stops, tick or skip them. Every tick replans from there in about 2 seconds. Also: "I have 45 minutes", "On my way to a place", a calm collecting run, or one kind only.
-- **Full plan**: the whole route on the map and as a list, cut into parts of about an hour, plus what is left out to save time and a switch to add it back. Can be saved as a text list.
-- **Progress**: every category with its target, an on/off switch and "available later". Tick single points on the map or everything in view, and choose card sets.
-- **Settings**: car only, off-road trips, taxi, stop times, driving speeds from timed drives, progress file, Save Garage import, your own solver.
+- **Full plan** (opens first): the whole route on the map and as a list, cut into parts of about an hour. Pick one or several kinds, and see which islands, areas and card sets are left out and what they would cost. On a phone the list is a sheet you pull up.
+- **Next stops**: say where you are (tap the map or search a place), tick or skip stops. Every tick replans from there in about 2 seconds. Also "I have some time" and "On my way to a place".
+- **Progress**: every category with its target and an on/off switch, card sets, and "Only what I can do now". Tick single points or everything in view.
+- **Settings**: car only, taxi, boats, stop times, driving speeds from timed drives, progress file, Save Garage import (not tested with a real file), your own solver.
+- **Map**: show only this route, also what could replace something, or everything. Tap a point to see why it is in the route or not, or to move a wrong pin. Tap a boat to say there is none.
+
+### How it chooses
+
+Every point is **needed** (no other way to reach the target), **replaceable**, or **not needed**, worked out again after each tick. An island or remote area counts as one trip: it stays only if something there is needed, or if the whole trip is faster than what it replaces. Both searches add and remove such areas as a whole; `solver/tests/island_cases.py` holds small cases that are checked against every possible route.
 
 Progress stays in your browser. Routes are the best found, not proven optimal. Times are estimates until you calibrate them.
 

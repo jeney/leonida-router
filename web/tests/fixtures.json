@@ -26,15 +26,12 @@
   ],
   "done": [],
   "car_only": false,
-  "optional_trips": false,
   "start": null,
-  "pool": 87,
-  "pool_sha": "fb0fafa3dc54b64d18701c9c1ecff68060bb53f79650861588c3f6f812782c9b",
-  "short": {
-   "flamingos": 13
-  },
-  "deep_s": 5891.5,
-  "stops_s": 522.0
+  "pool": 126,
+  "pool_sha": "6ba8da79289cc9eec185b0ad02e7e23ea653095e3fd94686b49dd544954ed8bf",
+  "short": {},
+  "deep_s": 6088.4,
+  "stops_s": 600.0
  },
  {
   "name": "flamingos-car",
@@ -63,7 +60,6 @@
   ],
   "done": [],
   "car_only": true,
-  "optional_trips": false,
   "start": null,
   "pool": 92,
   "pool_sha": "8b18e9dab4b950b5f4880c17882dbc33c1164dbf5690e8c7bf80eb3ff25dcca8",
@@ -72,41 +68,6 @@
   },
   "deep_s": 6741.3,
   "stops_s": 552.0
- },
- {
-  "name": "flamingos-trips",
-  "cats": [
-   "flamingos"
-  ],
-  "sets": [
-   "backyard-wrestling",
-   "delights-dancers",
-   "vice-city-club-de-futbol",
-   "jack-of-hearts",
-   "nine1nine",
-   "ratface",
-   "right-wing",
-   "ed-comics",
-   "los-santos-corkers",
-   "liberty-city-penetrators",
-   "america-s-next-top-hooker",
-   "vice-city-flamingos",
-   "vice-city-manatees",
-   "vice-city-narcos",
-   "liberty-city-wrath",
-   "liberty-city-swingers",
-   "los-santos-panic",
-   "los-santos-pounders"
-  ],
-  "done": [],
-  "car_only": false,
-  "optional_trips": true,
-  "start": null,
-  "pool": 126,
-  "pool_sha": "6ba8da79289cc9eec185b0ad02e7e23ea653095e3fd94686b49dd544954ed8bf",
-  "short": {},
-  "deep_s": 6173.9,
-  "stops_s": 600.0
  },
  {
   "name": "hoops-from-key-lento",
@@ -135,15 +96,14 @@
   ],
   "done": [],
   "car_only": false,
-  "optional_trips": false,
   "start": {
    "x": 437.0,
    "y": 700.4
   },
-  "pool": 99,
-  "pool_sha": "153df82783ea675cc8bb31ecdbe92aee72cebff19b821590ac5e6b1331553b75",
+  "pool": 100,
+  "pool_sha": "711c793d55ccf210db95d79f56972e311c1b5073272182bdeef8944218d73a95",
   "short": {},
-  "deep_s": 6025.3,
+  "deep_s": 6000.7,
   "stops_s": 1350.0
  },
  {
@@ -156,10 +116,9 @@
   ],
   "done": [],
   "car_only": false,
-  "optional_trips": false,
   "start": null,
-  "pool": 24,
-  "pool_sha": "26e6227f0a950275327bc66e5220f5b071bf8889b8727bf04d5e87ad0957825e",
+  "pool": 25,
+  "pool_sha": "1260db1478397e2cd5e3655bd6ed4dddc2907332fd7be806483554778462a81e",
   "short": {},
   "deep_s": 1477.2,
   "stops_s": 96.0
@@ -209,15 +168,12 @@
   ],
   "done": [],
   "car_only": false,
-  "optional_trips": false,
   "start": null,
-  "pool": 1512,
-  "pool_sha": "3a6f8175234bad85556ed5576bfcaba019b12d3d13abfd106da4c7974375d411",
-  "short": {
-   "flamingos": 11
-  },
-  "deep_s": 98087.9,
-  "stops_s": 71832.0
+  "pool": 1591,
+  "pool_sha": "964e05168e50dd53cbfa93c4e2debecd5d2e02ccb2d3de54731740ae08d64bb5",
+  "short": {},
+  "deep_s": 99232.0,
+  "stops_s": 72448.0
  },
  {
   "name": "everything-after-progress",
@@ -587,15 +543,14 @@
    "magazine-180"
   ],
   "car_only": false,
-  "optional_trips": false,
   "start": {
    "x": 305.8,
    "y": 379.8
   },
-  "pool": 1084,
-  "pool_sha": "7d9f86d31950c6c5964612c0fd169aac25ddb7b7ea9412358bbcffbd4cf017af",
+  "pool": 1149,
+  "pool_sha": "6d839d5a99e3de215c0445ba11c8a1a3439f10c7fd58a4a95f78080d4535fbc1",
   "short": {},
-  "deep_s": 93192.1,
-  "stops_s": 69410.0
+  "deep_s": 93484.8,
+  "stops_s": 70210.0
  }
 ]

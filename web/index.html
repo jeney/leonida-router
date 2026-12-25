@@ -13,13 +13,15 @@
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
-<button id="size" type="button">Bigger map</button>
+<div id="top"><div id="show" role="group" aria-label="What the map shows"></div><div id="legend"><span class="needed">needed</span><span class="used">in the route</span><span class="spare">replaceable</span><span class="no">not needed</span></div></div>
 <main id="panel">
+  <button id="grip" type="button" aria-label="Make the list larger"></button>
+  <div id="toast" role="status"></div>
+  <p id="sum" class="sum">Loading the map and travel times…</p>
   <nav id="tabs" role="tablist"></nav>
-  <div id="view"><p class="wait">Loading the map and travel times…</p></div>
+  <div id="view"></div>
 </main>
 <div id="credit">Map data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> by fbritoferreira and contributors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed</div>
-<div id="toast" role="status"></div>
 <dialog id="dlg"></dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>

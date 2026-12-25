@@ -1,9 +1,10 @@
-"""Search, quotas, the off-road rule and replanning."""
+"""Search, quotas, whole trips and replanning."""
 import itertools
 
 import numpy as np
 import pytest
 
+import island_cases
 from leonida import build, paths, plan
 
 
@@ -68,23 +69,31 @@ def test_impossible_quota_is_reported_not_lowered(tmp_path):
     assert r["short"]["a"]["missing"] == 2 and len(r["order"]) == 3
 
 
-# off-road: 0 is mandatory on an island, 1 beside it, 2-4 on another island, 5-9 on the road
-OFF = [[0, 500], [5, 500], [500, 0], [502, 0], [504, 0]] + [[1000 + 90 * i, 1000] for i in range(5)]
+def island_world(c, off):
+    cats = {g: {"class": "quota"} for g in "fhc"}
+    tasks = [{"id": i, "cat": g, "group": g, "unit": i, "stop": st, "site": k, "off": off and far, "car": not (off and far), "on": True}
+             for k, (i, g, st, far) in enumerate(zip(c["ids"], c["group"], c["stop"], c["far"]))]
+    return {"T": c["T"].astype(np.float32), "cats": cats, "tasks": tasks, "groups": [{"id": g, "cat": g, "set": None, "need": n} for g, n in c["need"].items()],
+            "sites": [{"half": 0}] * len(tasks)}
 
 
-def test_optional_point_needs_a_mandatory_trip(tmp_path):
-    d = world(OFF, ["m"] + ["q"] * 9, {"m": 1, "q": 4}, off=range(5))
-    r = solve(d, tmp_path)
-    assert "t0" in r["order"] and "t1" in r["order"]
-    assert not {"t2", "t3", "t4"} & set(r["order"])
-    assert "t1" not in solve(world(OFF, ["m"] + ["q"] * 9, {"m": 1, "q": 4}, off=range(5)), tmp_path, car_only=True)["order"]
+@pytest.mark.parametrize("off", [True, False], ids=["island", "by road"])
+@pytest.mark.parametrize("c", island_cases.CASES, ids=lambda c: c["name"])
+def test_whole_trips(c, off, tmp_path):
+    r = solve(island_world(c, off), tmp_path, secs=0.3)
+    assert set(c["goes"]) <= set(r["order"]) and not set(c["avoids"]) & set(r["order"])
+    assert r["total"] == pytest.approx(island_cases.brute(c), abs=0.05)
 
 
-def test_bundle_taken_as_a_group_when_trips_allowed(tmp_path):
-    xy = [[600, 0], [601, 0], [602, 0], [0, 0], [0, 400], [0, 800], [0, 1200]]
-    d = world(xy, ["q"] * 7, {"q": 4}, off=range(3))
-    r = solve(d, tmp_path, optional_trips=True)
-    assert {"t0", "t1", "t2"} <= set(r["order"])
+def test_kinds_and_car_only(tmp_path):
+    c = island_cases.CASES[1]
+    d = island_world(c, True)
+    k = plan.prepare(d, plan.Options(cats={"f", "h", "c"}))["kind"]
+    assert k["A-flamingo"] == "needed" and k["m0"] == "needed" and k["A-card"] == "not_needed" and k["B-hoop"] == "replaceable"
+    done = plan.prepare(d, plan.Options(cats={"f", "h", "c"}, done={"A-flamingo", "m3", "m4", "m5"}))["kind"]
+    assert done["B-hoop"] == "not_needed" and done["m0"] == "needed"
+    p = plan.prepare(d, plan.Options(cats={"f", "h", "c"}, car_only=True))
+    assert p["short"]["f"] == {"missing": 1, "cheapest": ["A-flamingo"]}
 
 
 BUILT = paths.BUILD / "data.pkl"
@@ -140,3 +149,26 @@ def test_boats_start_at_a_known_pickup_and_robberies_are_on():
         assert abs(s["way"][-1][0] - s["x"]) < .5 and abs(s["way"][-1][1] - s["y"]) < .5
     on = plan.default_cats(d)
     assert {"bank_jobs", "bank_vaults", "stickups", "smash", "payday", "gangs"} <= on and "target_decks" not in on
+
+
+def test_leaves_an_island_that_stopped_being_worth_it(tmp_path):
+    """Start from a route that uses a 12-item island. The mainland is quicker, but only as a whole."""
+    R = np.random.default_rng(5)
+    main, isle = R.uniform(0, 300, (60, 2)), R.uniform(0, 12, (12, 2)) + [150, 1500]
+    d = world(np.r_[main, isle], ["q"] * 72, {"q": 45}, stop=5, off=range(60, 72))
+    d["T"].tofile(tmp_path / "m.f32")
+    o = plan.Options(cats={"q"})
+    r = plan.search(d, plan.prepare(d, o), o, secs=0.4, seeds=4, threads=4, matrix_path=tmp_path / "m.f32", t0=3,
+                    init=[f"t{i}" for i in list(range(33)) + list(range(60, 72))])
+    assert not {f"t{i}" for i in range(60, 72)} & set(r["order"])
+
+
+def test_targets_hold_when_a_detour_is_a_shortcut(tmp_path):
+    """Travel times need not obey the triangle rule. Removing a stop may then cost time."""
+    R = np.random.default_rng(1)
+    d = world(R.uniform(0, 100, (60, 2)), ["a", "b", "c"] * 20, {"a": 12, "b": 7, "c": 1}, stop=0)
+    T = R.uniform(1, 300, (60, 60)).astype(np.float32)
+    d["T"] = np.minimum(T, T.T)
+    np.fill_diagonal(d["T"], 0)
+    r = solve(d, tmp_path, secs=0.5)  # search() checks every target
+    assert len(r["order"]) == 20

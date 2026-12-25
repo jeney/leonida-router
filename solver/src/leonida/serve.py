@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import build, paths, plan, position, scope
 
 MAX_BODY = 200_000
-FIELDS = {"done", "start", "cats", "sets", "car_only", "optional_trips", "nearby_s", "seconds", "init"}
+FIELDS = {"done", "start", "cats", "sets", "car_only", "seconds", "init"}
 
 
 def token() -> str:
@@ -46,8 +46,8 @@ def check(body, data) -> dict:
     r = {"done": set(ids("done", known)), "init": ids("init", known), "start": None,
          "cats": set(ids("cats", {c for c, v in data["cats"].items() if not v.get("bonus")}, 60)),
          "sets": ids("sets", {s["id"] for s in data["card_sets"]}, 18) if "sets" in body else None,
-         "nearby_s": num(body.get("nearby_s", 60), 0, 3600, "nearby_s"), "seconds": num(body.get("seconds", 20), 1, 600, "seconds")}
-    for b in ("car_only", "optional_trips"):
+         "seconds": num(body.get("seconds", 20), 1, 600, "seconds")}
+    for b in ("car_only",):
         if not isinstance(body.get(b, False), bool):
             raise ValueError(b)
         r[b] = body.get(b, False)
@@ -66,8 +66,8 @@ def make_server(data, origins, port=8377, tok=None):
     def work(jid, r):
         with busy:  # one deep search at a time
             try:
-                o = plan.Options(cats=r["cats"], sets=r["sets"], done=r["done"], car_only=r["car_only"], optional_trips=r["optional_trips"],
-                                 nearby_s=r["nearby_s"], start=position.from_point(data, *r["start"], cfg) if r["start"] else None)
+                o = plan.Options(cats=r["cats"], sets=r["sets"], done=r["done"], car_only=r["car_only"],
+                                 start=position.from_point(data, *r["start"], cfg) if r["start"] else None)
                 res = plan.search(data, plan.prepare(data, o), o, secs=r["seconds"], init=r["init"] or None, t0=12 if r["init"] else 40)
                 jobs[jid] = {"state": "done", **{k: res[k] for k in ("order", "total", "stops", "short")}}
             except Exception as e:

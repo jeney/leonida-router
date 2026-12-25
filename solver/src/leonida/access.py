@@ -83,6 +83,8 @@ def raster_access(sites_xy, boats_xy, g, water, cfg):
     foot, boat, pick = take(rec, S), take(rec, S), take(rec, B)
     dw, db = take("<f4", S * S).reshape(S, S), take("<f4", S * S).reshape(S, S)
 
+    each = take("<f4", B * S).reshape(B, S)
+
     def lines(n):
         out = []
         for _ in range(n):
@@ -91,7 +93,7 @@ def raster_access(sites_xy, boats_xy, g, water, cfg):
         return out
     ways = lines(S), lines(S), lines(B)
     fi.unlink(); fo.unlink()
-    return foot, boat, pick, dw, db, ways
+    return foot, boat, pick, dw, db, each, ways
 
 
 def site_access(sites, g, water, cfg):
@@ -99,7 +101,7 @@ def site_access(sites, g, water, cfg):
     a, cost = cfg["access"], cfg["cost"]
     xy = np.array([[s["x"], s["y"]] for s in sites])
     boats = load_boats()
-    foot, boat, pick, dw, db, (wf, wb, wp) = raster_access(xy, [[b["x"], b["y"]] for b in boats], g, water, cfg)
+    foot, boat, pick, dw, db, each, (wf, wb, wp) = raster_access(xy, [[b["x"], b["y"]] for b in boats], g, water, cfg)
     main = np.where(g.comp == g.main)[0]
     near_d, near_j = cKDTree(g.xy[main]).query(xy)
     for i, s in enumerate(sites):
@@ -116,7 +118,8 @@ def site_access(sites, g, water, cfg):
         else:
             b = int(boat["node"][i])
             s.update(mode="boat", half=tb, node=int(pick["node"][b]), wet=float(boat["wet"][i]), pickup=b,
-                     off=float(boat["t"][i]) * cost["boat_mps"], way=np.concatenate([wp[b], wb[i]]))
+                     off=float(boat["t"][i]) * cost["boat_mps"], way=np.concatenate([wp[b], wb[i]]),
+                     sail=sorted((round(float(each[k, i]), 1), k, int(pick["node"][k])) for k in range(len(boats)) if np.isfinite(each[k, i])))
         s["offroad"] = s["mode"] != "short_walk" or s["off"] > a["offroad_walk_m"]
         if s["offroad"]:
             s["half"] += cost["trip_fee_s"] / 2

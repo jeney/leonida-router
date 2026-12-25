@@ -1,5 +1,5 @@
 /** Road graph in the browser: times from any position, road lines for drawing, new matrix after speed changes. */
-import type { Cost, GraphFile, Points } from './types';
+import type { Cost, GraphFile, Points, Start } from './types';
 
 const U = 32;
 export class Graph {
@@ -51,10 +51,14 @@ export class Graph {
     const e = this.f.edges[be], m = bd * U, c = this.cost, t = Math.min(m / c.walk_mps, c.boat_get_s + m / c.boat_mps);
     return { m, t, p: bp, seeds: [[e[0], t + this.w[be] * bf], [e[1], t + this.w[be] * (1 - bf)]] as [number, number][] };
   }
-  /** Seconds from a position to every site. */
-  times(x: number, y: number) {
-    this.run(this.enter(x, y).seeds);
-    return Float64Array.from(this.p.sites, s => { const t = this.dist[s[3]] + s[2], d = Math.hypot(s[0] - x, s[1] - y) * U; return d < 60 ? Math.min(t, d / this.cost.walk_mps) : t; });
+  /** Seconds from a position to every site. On an island it matters whether a boat is at hand. */
+  times(o: Start) {
+    const { x, y } = o, e = this.enter(x, y), c = this.cost, isle = new Set(o.isle ?? []), sea = o.isle ? e.m / (o.boat ? c.boat_mps : 1.5) : e.t;
+    this.run(e.seeds.map(([n, t]) => [n, t - e.t + sea] as [number, number]));
+    return Float64Array.from(this.p.sites, (s, i) => {
+      const t = this.dist[s[3]] + s[2], d = Math.hypot(s[0] - x, s[1] - y) * U; if (d < 60 || isle.has(i)) return Math.min(t, (d < 60 ? d : 1.2 * d) / c.walk_mps);
+      return o.boat && s[5] === 'boat' ? Math.min(t, (1.3 * d) / c.boat_mps) : t; // straight to the next island
+    });
   }
   /** Road line between two nodes (or from the last run() when from is -1), plus metres per road kind. */
   line(a: number, b: number) {

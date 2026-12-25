@@ -78,6 +78,19 @@ int main(int c, char** v) {
     for (auto& t : th) t.join();
     fwrite(D.data(), 4, D.size(), o);
   }
+  {  // from every single pickup to every site, so that one can be left out later
+    vector<float> D((size_t)H.npick * S, INFINITY); atomic<int> next{0}; vector<thread> th;
+    for (int k = 0; k < T; k++) th.emplace_back([&] {
+      Field F = mk(3, false); vector<int> touched;
+      for (int i; (i = next++) < H.npick;) {
+        if (foot.wet[pc[i]] <= 80) { run(g, {{(int)N + pc[i], foot.t[pc[i]], i}}, true, 900, F, touched); for (int j = 0; j < S; j++) if (wetsite[j]) D[(size_t)i * S + j] = F.t[2 * N + sc[j]]; }
+        for (int u : touched) F.t[u] = INFINITY;
+        touched.clear();
+      }
+    });
+    for (auto& t : th) t.join();
+    fwrite(D.data(), 4, D.size(), o);
+  }
   for (int i = 0; i < S; i++) path(foot, sc[i]);
   for (int i = 0; i < S; i++) path(sail, 2 * N + sc[i]);
   for (int i = 0; i < H.npick; i++) path(foot, pc[i]);

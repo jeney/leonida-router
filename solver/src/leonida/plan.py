@@ -22,13 +22,13 @@ class Options:
     start: np.ndarray | None = None  # seconds from the start to every site
     end: np.ndarray | None = None
     car_only: bool = False
-    optional_trips: bool = False
-    nearby_s: float = 60
     taxi: bool = False
 
 
 def prepare(data: dict, o: Options) -> dict:
-    """Apply switches, progress and the off-road rule. Shortfalls are reported, never hidden."""
+    """Apply switches and progress. Shortfalls are reported, never hidden.
+
+    Islands and remote areas are not blocked: the search decides trip by trip."""
     T, cats = data["T"], data["cats"]
     done_units = {t["unit"] for t in data["tasks"] if t["id"] in o.done}
     got = defaultdict(set)
@@ -41,33 +41,7 @@ def prepare(data: dict, o: Options) -> dict:
             need[g["id"]] = max(0, g["need"] - len(got[g["id"]]))
     pool = [t for t in data["tasks"] if need.get(t["group"], 0) > 0 and t["on"] and t["unit"] not in done_units
             and "dive" not in t.get("tags", ())]
-    units = defaultdict(set)
-    for t in pool:
-        units[t["group"]].add(t["unit"])
-    places = defaultdict(int)
-    for t in pool:
-        places[t["unit"]] += 1
-    if o.car_only:
-        ok = [t for t in pool if t["car"]]
-    elif o.optional_trips:
-        ok = pool
-    else:
-        # Off-road rule: an off-road quota item needs a mandatory stop on the same trip.
-        def must(t):
-            return len(units[t["group"]]) <= need[t["group"]] or cats[t["cat"]]["class"] in ("card_sets", "mandatory_after_choice")
-        def forced(t):  # must be done, and there is no spot for it on the road
-            return must(t) and not any(u["unit"] == t["unit"] and not u["off"] for u in pool)
-        ok = [t for t in pool if not t["off"] or forced(t)]
-        have = {t["id"] for t in ok}
-        anchors = {t["site"] for t in ok if t["off"]}
-        rest = [t for t in pool if t["id"] not in have]
-        grew = True
-        while grew and anchors:
-            grew = False
-            a = np.fromiter(anchors, int)
-            for t in list(rest):
-                if 2 * float(T[t["site"], a].min()) + t["stop"] <= o.nearby_s:
-                    ok.append(t); rest.remove(t); anchors.add(t["site"]); grew = True
+    ok = [t for t in pool if t["car"]] if o.car_only else pool
     left = defaultdict(set)
     for t in ok:
         left[t["group"]].add(t["unit"])
@@ -79,27 +53,58 @@ def prepare(data: dict, o: Options) -> dict:
             extra = sorted((t for t in pool if t["group"] == g and t["id"] not in ids and t["unit"] not in left[g]),
                            key=lambda t: data["sites"][t["site"]]["half"])
             short[g] = {"missing": miss, "cheapest": [t["id"] for t in extra[:miss]]}
-    ok.sort(key=lambda t: t["id"])
-    return {"tasks": ok, "need": need, "short": short}
+    ok = sorted(ok, key=lambda t: t["id"])
+    return {"tasks": ok, "need": need, "short": short, "kind": kinds(data["tasks"], ok, need, left, done_units)}
 
 
-def _clusters(tasks, T):
-    """Off-road tasks that belong to one trip (within 90 s of each other)."""
-    clu = [-1] * len(tasks)
-    off = [i for i, t in enumerate(tasks) if t["off"]]
-    n = 0
-    for i in off:
-        if clu[i] >= 0:
-            continue
-        stack, clu[i] = [i], n
-        while stack:
-            a = stack.pop()
-            for b in off:
-                if clu[b] < 0 and T[tasks[a]["site"], tasks[b]["site"]] <= 90:
-                    clu[b] = n
-                    stack.append(b)
-        n += 1
-    return clu, n
+def kinds(tasks, ok, need, left, done_units) -> dict:
+    """needed: the target cannot be reached without it. replaceable: it counts, another could be used.
+    not_needed: the target is met, or nothing asks for it (a card of a set that is not collected)."""
+    spots = defaultdict(int)
+    for t in ok:
+        spots[t["unit"]] += 1
+    usable = {t["id"] for t in ok}
+    out = {}
+    for t in tasks:
+        n = need.get(t["group"], 0)
+        if t["id"] not in usable or t["unit"] in done_units or n <= 0:
+            out[t["id"]] = "not_needed"
+        else:
+            out[t["id"]] = "needed" if len(left[t["group"]]) <= n and spots[t["unit"]] == 1 else "replaceable"
+    return out
+
+
+def areas(tasks, T, most=60) -> list[list[int]]:
+    """Islands and remote areas: groups of tasks the search may add or drop as one trip.
+
+    Off-road tasks close to each other form a trip (an island). Any tasks far from everything
+    else form a remote area, also when a road leads there. web/src/plan.ts does the same."""
+    if not tasks:
+        return []
+    by = defaultdict(list)
+    for i, t in enumerate(tasks):
+        by[t["site"]].append(i)
+    sites = sorted(by)
+    off = [s for s in sites if any(tasks[i]["off"] for i in by[s])]
+    found = {}
+
+    def linked(ss, limit, least):
+        left = dict.fromkeys(ss)
+        while left:
+            q = [next(iter(left))]
+            del left[q[0]]
+            for a in q:
+                for b in [b for b in left if T[a, b] <= limit]:
+                    del left[b]
+                    q.append(b)
+            m = sorted(i for s in q for i in by[s])
+            if least <= len(m) <= most and len(m) < len(tasks):
+                found.setdefault(tuple(m))
+    for limit in (40, 90):
+        linked(off, limit, 1)
+    for limit in (60, 100, 150, 240):
+        linked(sites, limit, 2)
+    return [list(m) for m in found]
 
 
 def with_taxi(data, cost):
@@ -120,23 +125,38 @@ def search(data, prob, o: Options, secs=5.0, seeds=None, threads=None, seed=1, b
     units = sorted({t["unit"] for t in tasks})
     gi, ui = {g: i for i, g in enumerate(groups)}, {u: i for i, u in enumerate(units)}
     T = data["T"]
-    clu, nc = _clusters(tasks, T)
+    trips = areas(tasks, T)
     S = len(data["sites"])
     st = o.start if o.start is not None else np.zeros(S)
     en = o.end if o.end is not None else np.zeros(S)
     pos = {t["id"]: i for i, t in enumerate(tasks)}
     ini = [pos[i] for i in (init or []) if i in pos]
-    L = [f"{S} {len(tasks)} {len(groups)} {len(units)} {nc} {secs} {bound_s} {t0} {seeds} {threads} {seed} {len(ini)}",
+    L = [f"{S} {len(tasks)} {len(groups)} {len(units)} {len(trips)} {secs} {bound_s} {t0} {seeds} {threads} {seed} {len(ini)}",
          " ".join(str(prob["need"][g]) for g in groups)]
-    L += [f"{t['site']} {t['stop']} {gi[t['group']]} {ui[t['unit']]} {clu[i]} {st[t['site']]:.3f} {en[t['site']]:.3f}"
+    L += [f"{t['site']} {t['stop']} {gi[t['group']]} {ui[t['unit']]} {st[t['site']]:.3f} {en[t['site']]:.3f}"
           for i, t in enumerate(tasks)]
+    L += [f"{len(m)} " + " ".join(map(str, m)) for m in trips]
     L.append(" ".join(map(str, ini)))
     r = subprocess.run([access.binary("search"), str(matrix_path or paths.BUILD / "matrix.f32")], input="\n".join(L),
                        capture_output=True, text=True, check=True).stdout.split()
     k = int(r[4])
-    return {"order": [tasks[int(i)]["id"] for i in r[6 + k:]], "total": float(r[0]), "stops": float(r[1]),
+    chosen = [tasks[int(i)] for i in r[6 + k:]]
+    check(chosen, prob)
+    return {"order": [t["id"] for t in chosen], "total": float(r[0]), "stops": float(r[1]),
             "bound": float(r[2]) if float(r[2]) >= 0 else None, "moves": int(r[3]),
             "spread": [float(x) for x in r[5:5 + k]], "short": prob["short"]}
+
+
+def check(chosen, prob):
+    """Every target is met exactly (or as far as spots exist), and nothing is counted twice."""
+    have, there = defaultdict(set), defaultdict(set)
+    for t in chosen:
+        have[t["group"]].add(t["unit"])
+    for t in prob["tasks"]:
+        there[t["group"]].add(t["unit"])
+    assert len(chosen) == sum(map(len, have.values())), "a thing is in the route twice"
+    bad = {g: (len(have[g]), n) for g, n in prob["need"].items() if len(have[g]) != min(n, len(there[g]))}
+    assert not bad, f"targets missed: {bad}"
 
 
 def cost(data, order, o: Options) -> float:

@@ -239,6 +239,7 @@
     },
     {
       "id": "meditations",
+      "open_early": false,
       "label": "Meditations",
       "class": "mandatory_after_choice",
       "match": [
@@ -342,6 +343,7 @@
     },
     {
       "id": "bank_jobs",
+      "open_early": false,
       "label": "Bank jobs",
       "class": "mandatory",
       "match": [
@@ -358,6 +360,7 @@
     },
     {
       "id": "bank_vaults",
+      "open_early": false,
       "label": "Bank vaults",
       "class": "mandatory",
       "match": [
@@ -376,6 +379,7 @@
     },
     {
       "id": "payday",
+      "open_early": false,
       "label": "Payday loan jobs",
       "class": "mandatory",
       "match": [
@@ -655,7 +659,6 @@
     "taxi_fee_extra_usd": 100,
     "taxi_get_car_s": 90,
     "nearby_budget_s": 60,
-    "optional_trips": false,
     "trip_fee_s": 30
   }
 }
