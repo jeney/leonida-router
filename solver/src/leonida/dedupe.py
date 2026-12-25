@@ -73,10 +73,8 @@ def load_overrides(path=None) -> dict:
 
 
 def dedupe(pins: list[dict], radius_by_cat: dict[str, float] | None = None,
-           overrides: dict | None = None, position_cats: set[str] | None = None) -> tuple[list[dict], dict]:
-    """position_cats: categories where names are unreliable and only distance decides."""
+           overrides: dict | None = None) -> tuple[list[dict], dict]:
     radius_by_cat = radius_by_cat or {}
-    position_cats = position_cats or set()
     n_in = len(pins)
     ov = overrides or {"merge": [], "keep_apart": [], "drop": []}
     drop = set(ov["drop"])
@@ -85,7 +83,7 @@ def dedupe(pins: list[dict], radius_by_cat: dict[str, float] | None = None,
     idx = {p["id"]: i for i, p in enumerate(pins)}
     uf = _UF(len(pins))
     notes = {"same_name_far_apart": [], "close_different_names": [], "possible_duplicates": [],
-             "keep_apart_violated": [], "unknown_override_ids": [], "merged_different_names": [],
+             "keep_apart_violated": [], "unknown_override_ids": [],
              "close_in_other_group": []}
 
     groups = defaultdict(list)
@@ -95,20 +93,8 @@ def dedupe(pins: list[dict], radius_by_cat: dict[str, float] | None = None,
     for (kind, typ), members in groups.items():
         gcats = pins[members[0]]["cats"]
         r = max([radius_by_cat.get(c, DEFAULT_RADIUS) for c in gcats] or [DEFAULT_RADIUS])
-        by_position = any(c in position_cats for c in gcats)
         xy = np.array([[pins[i]["x"], pins[i]["y"]] for i in members])
         keys = [specific_key(pins[i]) for i in members]
-        if by_position:
-            for a, b in sorted(cKDTree(xy).query_pairs(r)):
-                ia, ib = members[a], members[b]
-                pair = (pins[ia]["id"], pins[ib]["id"])
-                if frozenset(pair) in apart:
-                    continue
-                uf.union(ia, ib)
-                if keys[a] and keys[b] and keys[a] != keys[b]:
-                    notes["merged_different_names"].append(
-                        {"ids": pair, "dist_m": round(float(math.dist(xy[a], xy[b])) * 32, 1)})
-            continue
         tree = cKDTree(xy)
         for a, b in sorted(tree.query_pairs(max(NAME_RADIUS, 3 * r))):
             ia, ib = members[a], members[b]

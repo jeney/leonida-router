@@ -13,7 +13,7 @@ def _r(v, n=2):
     return round(float(v), n)
 
 
-def write(path, raw, g, points, dive, rep):
+def write(path, raw, g, points, cats, rep):
     comp = g.comp
     main = g.main
     # colour index per non-main component, by size
@@ -40,11 +40,8 @@ def write(path, raw, g, points, dive, rep):
             for x in g.rejected_gaps]
     pts = [{"id": p["id"], "k": p["kind"], "n": p["name"], "x": p["x"], "y": p["y"], "a": p["access"],
             "o": p["off_m"], "wm": p["wet_m"], "c": p["cats"], "mil": p["military"], "h": p.get("hideout_of"),
-            "tg": p["tags"], "rn": seg(p["road_node"], p["road_node"])[:2], "s": len(p["sources"]),
-            "fw": p["far_walk"], "now": p["available_now"]} for p in points]
-    pts += [{"id": p["id"], "k": p["kind"], "n": p["name"], "x": p["x"], "y": p["y"], "a": "dive",
-             "o": p["off_m"], "wm": p["wet_m"], "c": p["cats"], "mil": None, "h": None, "tg": p["tags"],
-             "rn": None, "s": len(p["sources"]), "fw": False, "now": False} for p in dive]
+            "tg": p["tags"], "rn": seg(p["road_node"], p["road_node"])[:2], "s": len(p["sources"]), "fw": False,
+            "now": all(cats[c].get("available_now", True) for c in p["cats"])} for p in points]
     land = [[[v for xy in ring for v in (_r(xy[0]), _r(xy[1]))] for ring in poly] for poly in raw["land"]]
     rails = [[v for xy in f["geometry"]["coordinates"] for v in (_r(xy[0]), _r(xy[1]))]
              for f in raw["rails"]["features"]]

@@ -10,7 +10,7 @@ BUILD = SOLVER / "build"
 WEB_DATA = ROOT / "web" / "public" / "data"
 
 SOURCE_REPO = "https://github.com/fbritoferreira/gta6"
-RAW_FILES = ["roads", "locations", "land", "surface", "rails", "categories"]
+RAW_FILES = ["roads", "locations", "land", "rails", "places", "districts"]
 ATTRIBUTION = ("Map data: Open GTA 6 Map by fbritoferreira and contributors, CC BY 4.0 "
                "(https://github.com/fbritoferreira/gta6). Data was changed: filtered, "
                "deduplicated and joined into a road graph.")

@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from leonida import dedupe, geo, graph, paths, scope
+from leonida import cards, dedupe, geo, graph, paths, scope
 
 CFG = scope.load_config()
 
@@ -57,12 +57,23 @@ def test_generic_flamingo_pins_merge_within_radius():
     assert sorted(out[0]["sources"]) == ["f1", "f2"]
 
 
-def test_cards_merge_by_position_even_with_different_names():
-    raw = [pin("c1", "card", "Backyard Wrestling card", 300, 300, "Backyard Wrestling card: A"),
-           pin("c2", "card", "Backyard Wrestling card", 300.3, 300, "Backyard Wrestling card: B"),
-           pin("c3", "card", "Backyard Wrestling card", 340, 300, "Backyard Wrestling card: A")]
-    out, rep = dedupe.dedupe(_scoped(raw), {"cards": 0.5}, position_cats={"cards"})
-    assert len(out) == 2 and len(rep["merged_different_names"]) == 1
+def _card(id, name, x):
+    return pin(id, "card", "Backyard Wrestling card", x, 300, f"Backyard Wrestling card: {name}")
+
+
+def test_card_pins_become_cards():
+    """Same person = alternative spots; spelling variants join; three colours = three cards."""
+    pts = _scoped([_card("c1", "Katie K", 300), _card("c2", "Katie K (Standard)", 340), _card("c3", "L.Heavy", 310),
+                   _card("c4", "L. Heavy (Standard)", 320)])
+    cat = {"id": "cards", "sets": {"Backyard Wrestling card": {"name": "BW", "size": 2, "persons": 2, "triples": 0}}}
+    groups, rep = cards.assign(pts, cat)
+    assert rep[0]["cards_found"] == 2 and len(groups) == 2
+    u = {p["id"]: p["unit"] for p in pts}
+    assert u["c1"] == u["c2"] != u["c3"] == u["c4"]
+    pts = _scoped([_card("a", "Bo (Gold)", 1), _card("b", "Bo (Silver)", 2), _card("c", "Bo", 3), _card("d", "Bo", 4), _card("e", "Al", 5)])
+    cat["sets"]["Backyard Wrestling card"].update(size=4, triples=1)
+    groups, rep = cards.assign(pts, cat)
+    assert rep[0]["cards_found"] == 4 and rep[0]["missing"] == 0
 
 
 def test_named_things_far_apart_are_kept():

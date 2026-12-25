@@ -18,3 +18,6 @@ web/dist/
 # private project notes
 CLAUDE.md
 CLAUDE.local.md
+
+# solver token
+solver/.token

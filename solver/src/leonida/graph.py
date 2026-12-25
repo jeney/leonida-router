@@ -283,8 +283,33 @@ def component_table(g: Graph, water, top: int = 40) -> list[dict]:
     return rows
 
 
+def auto_overpasses(g: Graph, radius: float) -> list:
+    """Decide the flagged crossings. The data has no heights, so this is an inference:
+    where ramps (roads that meet a highway at a shallow angle) are near, the highway is
+    grade separated and the crossing road passes over or under it."""
+    ramps = []
+    for l in g.links:
+        if l["type"] != "snap":
+            continue
+        dv = g.end_dir.get(l["a"])
+        hv = _highway_dir(g, l["b"]) if l["b"] not in g.road_ends else None
+        if dv and hv and abs(dv[0] * hv[0] + dv[1] * hv[1]) > math.cos(math.radians(40)):
+            ramps.append(g.xy[l["b"]])
+    flagged = [l for l in g.links if any("overpass" in r for r in l["review"])]
+    if not ramps or not flagged:
+        return []
+    t = cKDTree(ramps)
+    out = []
+    for l in flagged:
+        q = g.xy[l["b"]]
+        if t.query(q)[0] <= radius and all(math.dist(q, p) > 0.8 for p in out):
+            out.append([float(q[0]), float(q[1])])
+    return out
+
+
 def apply_overrides(g: Graph, ov: dict, near: float = 0.4) -> dict:
     """Manual fixes keyed by map coordinates (node ids change between builds).
+    junction:    [x, y] at a highway crossing: keep it as a junction.
     overpass:    [x, y] at a highway crossing: drop the snaps there onto the highway and
                  join the two road ends to each other instead (a bridge or tunnel).
     remove_link: [x, y] near the middle of an added link: delete it.
@@ -347,7 +372,13 @@ def build_graph(features, water, gcfg: dict, overrides: dict | None = None) -> G
     g.stats["main_share_after_snap"] = float(np.mean(g.comp == g.main))
     g.stats["gap_links"] = link_gaps(g, water, gcfg["gap_max_units"], gcfg["gap_max_wet_m"],
                                      gcfg["gap_min_component_nodes"], gcfg["gap_report_max_units"])
-    g.stats["overrides"] = apply_overrides(g, overrides or {})
+    ov = dict(overrides or {})
+    junction = ov.get("junction", [])
+    auto = [q for q in auto_overpasses(g, gcfg.get("ramp_search_units", 0))
+            if all(math.dist(q, j) > 1 for j in junction + ov.get("overpass", []))]
+    ov["overpass"] = ov.get("overpass", []) + auto
+    g.stats["crossings_flagged"] = sum(any("overpass" in r for r in l["review"]) for l in g.links) // 2
+    g.stats["overrides"] = apply_overrides(g, ov)
     g.stats["components_final"] = int(g.comp.max() + 1)
     g.stats["main_share_final"] = float(np.mean(g.comp == g.main))
     g.stats["links_to_review"] = sum(1 for l in g.links if l["review"] and not l.get("override"))

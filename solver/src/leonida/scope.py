@@ -47,6 +47,10 @@ def _matches(pin: dict, rule: dict) -> bool:
         return False
     if pin["type"] in rule.get("exclude_types", []):
         return False
+    if "name" in rule and not re.search(rule["name"], pin.get("name", "")):
+        return False
+    if "name_not" in rule and re.search(rule["name_not"], pin.get("name", "")):
+        return False
     if "flag" in rule and not pin.get("flags", {}).get(rule["flag"]):
         return False
     return True

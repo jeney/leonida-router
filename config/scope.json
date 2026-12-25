@@ -1,141 +1,623 @@
 {
   "_comment": "Version 1 scope. Decisions, not solver output. Shared by solver/ and web/. Edit freely.",
   "version": 1,
-
   "units": {
     "metres_per_map_unit": 32,
     "map_from_game": "x = (gx + 16384) / 32, y = (16384 - gy) / 32"
   },
-
   "excluded": {
     "_comment": "Kinds listed here are never imported. Every kind not used by a category is also dropped.",
-    "special_transport": ["underwater", "treasure", "doubloon", "bridge", "knife"],
-    "excluded_access_tags": ["dive"],
-    "spoiler_kinds": ["event", "easteregg", "story-missions", "side-missions", "cheats"]
+    "special_transport": [
+      "underwater",
+      "treasure",
+      "doubloon",
+      "bridge",
+      "knife"
+    ],
+    "excluded_access_tags": [
+      "dive"
+    ],
+    "spoiler_kinds": [
+      "event",
+      "easteregg",
+      "story-missions",
+      "side-missions",
+      "cheats"
+    ]
   },
-
   "categories": [
     {
-      "id": "cards", "label": "Card sets", "class": "card_sets",
-      "match": [{ "kind": "card", "exclude_types": ["Collectible card"] }],
-      "need": 15, "game_total": 18, "unit": "sets",
-      "stop_s": 8, "enabled": true, "available_now": true,
+      "id": "cards",
+      "label": "Card sets",
+      "class": "card_sets",
+      "match": [
+        {
+          "kind": "card",
+          "exclude_types": [
+            "Collectible card"
+          ]
+        }
+      ],
+      "need": 15,
+      "game_total": 18,
+      "unit": "sets",
+      "stop_s": 8,
+      "enabled": true,
+      "available_now": true,
       "allow_island": true,
-      "dedupe_by": "position", "dedupe_radius": 0.5,
-      "_dedupe_note": "Card names in the data are unreliable (same name km apart, different names on one spot), so position decides.",
       "sets": {
-        "Backyard Wrestling card":       { "name": "Backyard Wrestling",       "size": 12 },
-        "Delights card":                 { "name": "Delights Dancers",         "size": 18 },
-        "Vice City Club De Futbol card": { "name": "Vice City Club de Futbol", "size": 30 },
-        "Jack Of Hearts card":           { "name": "Jack of Hearts",           "size": 36 },
-        "Nine1nine card":                { "name": "Nine1Nine",                "size": 36 },
-        "Legends Of Ratface card":       { "name": "Ratface",                  "size": 36 },
-        "Right Wing card":               { "name": "Right Wing",               "size": 36 },
-        "Ed Comics card":                { "name": "Ed Comics",                "size": 36 },
-        "Los Santos Corkers card":       { "name": "Los Santos Corkers",       "size": 24 },
-        "Liberty City Penetrators card": { "name": "Liberty City Penetrators", "size": 24 },
-        "Americas Next Top Hooker card": { "name": "America's Next Top Hooker","size": 24 },
-        "Vice City Flamingos card":      { "name": "Vice City Flamingos",      "size": 24 },
-        "Vice City Manatees card":       { "name": "Vice City Manatees",       "size": 24 },
-        "Vice City Narcos card":         { "name": "Vice City Narcos",         "size": 24 },
-        "Liberty City Wrath card":       { "name": "Liberty City Wrath",       "size": 24 },
-        "Liberty City Swingers card":    { "name": "Liberty City Swingers",    "size": 24 },
-        "Los Santos Panic card":         { "name": "Los Santos Panic",         "size": 24 },
-        "Los Santos Pounders card":      { "name": "Los Santos Pounders",      "size": 24 }
-      }
+        "Backyard Wrestling card": {
+          "name": "Backyard Wrestling",
+          "size": 12,
+          "persons": 12,
+          "triples": 0
+        },
+        "Delights card": {
+          "name": "Delights Dancers",
+          "size": 18,
+          "persons": 18,
+          "triples": 0
+        },
+        "Vice City Club De Futbol card": {
+          "name": "Vice City Club de Futbol",
+          "size": 30,
+          "persons": 12,
+          "triples": 9
+        },
+        "Jack Of Hearts card": {
+          "name": "Jack of Hearts",
+          "size": 36,
+          "persons": 12,
+          "triples": 12
+        },
+        "Nine1nine card": {
+          "name": "Nine1Nine",
+          "size": 36,
+          "persons": 12,
+          "triples": 12
+        },
+        "Legends Of Ratface card": {
+          "name": "Ratface",
+          "size": 36,
+          "persons": 12,
+          "triples": 12
+        },
+        "Right Wing card": {
+          "name": "Right Wing",
+          "size": 36,
+          "persons": 12,
+          "triples": 12
+        },
+        "Ed Comics card": {
+          "name": "Ed Comics",
+          "size": 36,
+          "persons": 12,
+          "triples": 12
+        },
+        "Los Santos Corkers card": {
+          "name": "Los Santos Corkers",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        },
+        "Liberty City Penetrators card": {
+          "name": "Liberty City Penetrators",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        },
+        "Americas Next Top Hooker card": {
+          "name": "America's Next Top Hooker",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        },
+        "Vice City Flamingos card": {
+          "name": "Vice City Flamingos",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        },
+        "Vice City Manatees card": {
+          "name": "Vice City Manatees",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        },
+        "Vice City Narcos card": {
+          "name": "Vice City Narcos",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        },
+        "Liberty City Wrath card": {
+          "name": "Liberty City Wrath",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        },
+        "Liberty City Swingers card": {
+          "name": "Liberty City Swingers",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        },
+        "Los Santos Panic card": {
+          "name": "Los Santos Panic",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        },
+        "Los Santos Pounders card": {
+          "name": "Los Santos Pounders",
+          "size": 24,
+          "persons": 12,
+          "triples": 6
+        }
+      },
+      "units": "card",
+      "persons_note": "A set is 12 people (18 for Delights). Each person is 1 standard card or 3 colour variants, so size 24 = 6x1 + 6x3 and 36 = 12x3. Several pins of one card are alternative spots."
     },
-    { "id": "flamingos", "label": "Cocaine flamingos", "class": "quota",
-      "match": [{ "kind": "flamingo" }], "need": 100, "game_total": 125,
-      "stop_s": 6, "enabled": true, "available_now": true, "dedupe_radius": 0.3 },
-    { "id": "waink", "label": "WAiNK scans", "class": "quota",
-      "match": [{ "kind": "waink" }], "need": 100, "game_total": 110, "game_total_note": "about 108-112",
-      "stop_s": 10, "enabled": true, "available_now": true },
-    { "id": "reading", "label": "Magazines, books, comics, book swaps", "class": "quota",
-      "match": [{ "kind": "magazine", "types": ["Magazine", "Comics"] }, { "kind": "bookswap" }],
-      "need": 30, "game_total": 34, "stop_s": 10, "enabled": true, "available_now": true },
-    { "id": "styles", "label": "Styles: watches, magazine styles, tattoos", "class": "quota",
-      "match": [{ "kind": "watch" }, { "kind": "magazine", "types": ["Magazine Tattoo", "Lucia's Magazine Style", "Jason's Magazine Style"] }],
-      "need": 70, "game_total": 79, "stop_s": 10, "enabled": true, "available_now": true },
-    { "id": "meditations", "label": "Meditations", "class": "mandatory_after_choice",
-      "match": [{ "kind": "meditation" }], "need": 15, "game_total": 18,
-      "note": "8 spots count twice, 1 at home (Chapter 1), 1 final appears after the others. 7 of 8 double spots + home = 15.",
-      "expected_spots": 10, "stop_s": 60, "enabled": true, "available_now": true },
-    { "id": "playlists", "label": "Playlists", "class": "mandatory",
-      "match": [{ "kind": "playlist" }], "need": 2, "game_total": 2, "unit": "playlists",
-      "note": "One playlist can need several posters. Poster-to-playlist mapping is not in the data.",
-      "stop_s": 10, "enabled": true, "available_now": true },
-    { "id": "hoops", "label": "Basketball hoops", "class": "quota",
-      "match": [{ "kind": "hoop" }], "need": 90, "game_total": 100,
-      "stop_s": 15, "enabled": true, "available_now": true },
-    { "id": "stunts", "label": "Stunt jumps and BASE jumps", "class": "quota",
-      "match": [{ "kind": "stunt" }, { "kind": "basejump", "types": ["BASE jump"] }],
-      "need": 98, "game_total": 155,
+    {
+      "id": "flamingos",
+      "label": "Cocaine flamingos",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "flamingo"
+        }
+      ],
+      "need": 100,
+      "game_total": 125,
+      "stop_s": 6,
+      "enabled": true,
+      "available_now": true,
+      "dedupe_radius": 0.3
+    },
+    {
+      "id": "waink",
+      "label": "WAiNK scans",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "waink"
+        }
+      ],
+      "need": 100,
+      "game_total": 110,
+      "game_total_note": "about 108-112",
+      "stop_s": 10,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "reading",
+      "label": "Magazines, books, comics, book swaps",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "magazine",
+          "types": [
+            "Magazine",
+            "Comics"
+          ]
+        },
+        {
+          "kind": "bookswap"
+        }
+      ],
+      "need": 30,
+      "game_total": 34,
+      "stop_s": 10,
+      "enabled": true,
+      "available_now": true,
+      "units": "title",
+      "note": "The game counts 34 titles: 11 magazines, 12 books, 4 comics, 7 book swaps. Pins of one title are alternatives."
+    },
+    {
+      "id": "styles",
+      "label": "Styles: watches, magazine styles, tattoos",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "watch"
+        },
+        {
+          "kind": "magazine",
+          "types": [
+            "Magazine Tattoo",
+            "Lucia's Magazine Style",
+            "Jason's Magazine Style"
+          ]
+        }
+      ],
+      "need": 70,
+      "game_total": 79,
+      "stop_s": 10,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "meditations",
+      "label": "Meditations",
+      "class": "mandatory_after_choice",
+      "match": [
+        {
+          "kind": "meditation",
+          "name_not": "^Meditation Spot$|^Ascent"
+        }
+      ],
+      "need": 8,
+      "game_total": 9,
+      "note": "7 of 8 double spots (both characters) + home = 15. The last spot appears after the others.",
+      "stop_s": 90,
+      "enabled": true,
+      "available_now": true,
+      "units": "pin",
+      "unit": "spots",
+      "groups": [
+        {
+          "id": "home",
+          "name": "House",
+          "need": 1
+        },
+        {
+          "id": "double",
+          "name": ".",
+          "need": 7
+        }
+      ]
+    },
+    {
+      "id": "playlists",
+      "label": "Playlists",
+      "class": "mandatory",
+      "match": [
+        {
+          "kind": "playlist"
+        }
+      ],
+      "need": 7,
+      "game_total": 7,
+      "unit": "posters",
+      "note": "2 playlists: 4 and 3 posters.",
+      "stop_s": 10,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "hoops",
+      "label": "Basketball hoops",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "hoop"
+        }
+      ],
+      "need": 90,
+      "game_total": 100,
+      "stop_s": 15,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "stunts",
+      "label": "Stunt jumps and BASE jumps",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "stunt"
+        },
+        {
+          "kind": "basejump",
+          "types": [
+            "BASE jump"
+          ]
+        }
+      ],
+      "need": 98,
+      "game_total": 155,
       "display": "98 now, 202 bridges later",
       "note": "300 of 397 = 130 jumps + 202 bridges + 40 knife flights + 25 BASE jumps. Bridges done later.",
-      "stop_s": 20, "enabled": true, "available_now": true },
-    { "id": "gangs", "label": "Gang operations", "class": "mandatory",
-      "match": [{ "kind": "gang" }], "need": 39, "game_total": 39, "robbery_like": true,
-      "stop_s": 420, "enabled": true, "available_now": false },
-    { "id": "bank_jobs", "label": "Bank jobs", "class": "mandatory",
-      "match": [{ "kind": "bank" }], "need": 22, "game_total": 22, "robbery_like": true,
-      "stop_s": 240, "enabled": true, "available_now": false },
-    { "id": "bank_vaults", "label": "Bank vaults", "class": "mandatory",
-      "match": [{ "kind": "bank", "flag": "large_bank" }], "need": 8, "game_total": 8, "robbery_like": true,
+      "stop_s": 20,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "gangs",
+      "label": "Gang operations",
+      "class": "mandatory",
+      "match": [
+        {
+          "kind": "gang"
+        }
+      ],
+      "need": 39,
+      "game_total": 39,
+      "robbery_like": true,
+      "stop_s": 420,
+      "enabled": true,
+      "available_now": false,
+      "units": "name"
+    },
+    {
+      "id": "bank_jobs",
+      "label": "Bank jobs",
+      "class": "mandatory",
+      "match": [
+        {
+          "kind": "bank"
+        }
+      ],
+      "need": 22,
+      "game_total": 22,
+      "robbery_like": true,
+      "stop_s": 240,
+      "enabled": true,
+      "available_now": false
+    },
+    {
+      "id": "bank_vaults",
+      "label": "Bank vaults",
+      "class": "mandatory",
+      "match": [
+        {
+          "kind": "bank",
+          "flag": "large_bank"
+        }
+      ],
+      "need": 8,
+      "game_total": 8,
+      "robbery_like": true,
       "note": "Separate stop at the 8 large banks.",
-      "stop_s": 600, "enabled": true, "available_now": false },
-    { "id": "payday", "label": "Payday loan jobs", "class": "mandatory",
-      "match": [{ "kind": "payday" }], "need": 7, "game_total": 7, "robbery_like": true,
-      "stop_s": 240, "enabled": true, "available_now": false },
-    { "id": "smash", "label": "Smash 'n' grabs", "class": "quota",
-      "match": [{ "kind": "smash" }], "need": 34, "game_total": 35, "robbery_like": true,
-      "stop_s": 180, "enabled": true, "available_now": false },
-    { "id": "stickups", "label": "Stick ups", "class": "quota",
-      "match": [{ "kind": "store" }], "need": 50, "game_total": 91, "robbery_like": true,
-      "stop_s": 90, "enabled": true, "available_now": false },
-    { "id": "races", "label": "Races won", "class": "quota",
-      "match": [{ "kind": "race" }], "need": 30, "game_total": 40,
-      "note": "Race and race challenge pins cannot be told apart in the data.",
-      "stop_s": 240, "enabled": true, "available_now": true },
-    { "id": "race_golds", "label": "Race challenge golds", "class": "quota",
-      "match": [{ "kind": "race" }], "need": 10, "game_total": 13, "shares_pins_with": "races",
-      "stop_s": 240, "enabled": true, "available_now": true },
-    { "id": "drones", "label": "Drone trials", "class": "mandatory",
-      "match": [{ "kind": "drone" }], "need": 42, "game_total": 42, "places": 14,
-      "stop_s": 150, "enabled": true, "available_now": true },
-    { "id": "ranges", "label": "Shooting range golds", "class": "mandatory",
-      "match": [{ "kind": "range" }], "need": 42, "game_total": 42, "unit": "golds",
-      "note": "Several golds per place; the data has places, not golds.",
-      "stop_s": 300, "enabled": true, "available_now": true },
-    { "id": "target_decks", "label": "Target decks", "class": "mandatory",
-      "match": [{ "kind": "bret" }], "need": 15, "game_total": 15,
-      "stop_s": 30, "enabled": true, "available_now": true },
-    { "id": "pool", "label": "Pool", "class": "quota",
-      "match": [{ "kind": "arcade", "types": ["Pool"] }], "need": 5, "game_total": 7,
-      "stop_s": 300, "enabled": true, "available_now": true },
-    { "id": "minigolf", "label": "Mini golf", "class": "quota",
-      "match": [{ "kind": "arcade", "types": ["Mini golf"] }], "need": 2, "game_total": 3,
-      "stop_s": 600, "enabled": true, "available_now": true },
-    { "id": "videogames", "label": "Video games", "class": "quota",
-      "match": [{ "kind": "arcade", "types": ["Arcade"] }], "need": 4, "game_total": 4,
-      "note": "Most video games are played at home. Pins are machine locations.",
-      "stop_s": 180, "enabled": true, "available_now": true }
+      "stop_s": 600,
+      "enabled": true,
+      "available_now": false
+    },
+    {
+      "id": "payday",
+      "label": "Payday loan jobs",
+      "class": "mandatory",
+      "match": [
+        {
+          "kind": "payday"
+        }
+      ],
+      "need": 7,
+      "game_total": 7,
+      "robbery_like": true,
+      "stop_s": 240,
+      "enabled": true,
+      "available_now": false
+    },
+    {
+      "id": "smash",
+      "label": "Smash 'n' grabs",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "smash"
+        }
+      ],
+      "need": 34,
+      "game_total": 35,
+      "robbery_like": true,
+      "stop_s": 180,
+      "enabled": true,
+      "available_now": false
+    },
+    {
+      "id": "stickups",
+      "label": "Stick ups",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "store"
+        }
+      ],
+      "need": 50,
+      "game_total": 91,
+      "robbery_like": true,
+      "stop_s": 90,
+      "enabled": true,
+      "available_now": false
+    },
+    {
+      "id": "races",
+      "label": "Races won",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "race",
+          "name_not": "Trial$|Stunt Run$|^Top Fun Drones"
+        }
+      ],
+      "need": 30,
+      "game_total": 40,
+      "note": "Race pins that are not trials or stunt runs.",
+      "stop_s": 240,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "race_golds",
+      "label": "Race challenge golds",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "race",
+          "name": "Trial$|Stunt Run$"
+        }
+      ],
+      "need": 10,
+      "game_total": 13,
+      "stop_s": 240,
+      "enabled": true,
+      "available_now": true,
+      "note": "The 13 trials and stunt runs."
+    },
+    {
+      "id": "drones",
+      "label": "Drone trials",
+      "class": "mandatory",
+      "match": [
+        {
+          "kind": "drone"
+        }
+      ],
+      "need": 42,
+      "game_total": 42,
+      "places": 14,
+      "stop_s": 150,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "ranges",
+      "label": "Shooting range golds",
+      "class": "mandatory",
+      "match": [
+        {
+          "kind": "range",
+          "name_not": "& Shooting Range$|^Griffin Shooting Range$|^Griffin Free Fire Range$"
+        }
+      ],
+      "need": 12,
+      "game_total": 12,
+      "unit": "ranges",
+      "note": "12 ranges hold 42 golds (3 or 4 each).",
+      "stop_s": 420,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "target_decks",
+      "label": "Target decks",
+      "class": "mandatory",
+      "match": [
+        {
+          "kind": "bret"
+        }
+      ],
+      "need": 15,
+      "game_total": 15,
+      "stop_s": 30,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "pool",
+      "label": "Pool",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "arcade",
+          "types": [
+            "Pool"
+          ],
+          "name": "^Opponent Pool"
+        }
+      ],
+      "need": 5,
+      "game_total": 7,
+      "stop_s": 300,
+      "enabled": true,
+      "available_now": true,
+      "note": "7 opponents; other tables do not count."
+    },
+    {
+      "id": "minigolf",
+      "label": "Mini golf",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "arcade",
+          "types": [
+            "Mini golf"
+          ]
+        }
+      ],
+      "need": 2,
+      "game_total": 3,
+      "stop_s": 600,
+      "enabled": true,
+      "available_now": true
+    },
+    {
+      "id": "videogames",
+      "label": "Video games",
+      "class": "quota",
+      "match": [
+        {
+          "kind": "arcade",
+          "types": [
+            "Arcade"
+          ],
+          "name": "^Bang For Your Buck"
+        }
+      ],
+      "need": 1,
+      "game_total": 1,
+      "note": "1 of the 4 games is a cabinet in the world, any one will do. The other 3 are played at home.",
+      "stop_s": 180,
+      "enabled": true,
+      "available_now": true,
+      "units": "name"
+    }
   ],
-
   "bonus": [
-    { "id": "fences", "label": "Fences", "match": [{ "kind": "fence", "types": ["Fence"] }],
-      "stop_s": 60, "enabled": false, "note": "Offered only while 'carrying loot' is on." }
+    {
+      "id": "fences",
+      "label": "Fences",
+      "match": [
+        {
+          "kind": "fence",
+          "types": [
+            "Fence"
+          ]
+        }
+      ],
+      "stop_s": 60,
+      "enabled": false,
+      "note": "Offered only while 'carrying loot' is on."
+    }
   ],
-
   "restricted": {
     "gang_hideout_radius_units": 1.5,
-    "military_keywords": ["military", "army", "air force", "naval", "fort ", "barracks", "restricted area"]
+    "military_keywords": [
+      "military base",
+      "army base",
+      "air force base",
+      "naval base",
+      "barracks",
+      "restricted area"
+    ]
   },
-
   "spoiler_scrub": {
     "_comment": "Description sentences containing any of these are removed before storing.",
-    "words": ["mission", "chapter", "story", "unlock", "after completing", "complete the", "progress", "spoiler", "ending", "finale"]
+    "words": [
+      "mission",
+      "chapter",
+      "story",
+      "unlock",
+      "after completing",
+      "complete the",
+      "progress",
+      "spoiler",
+      "ending",
+      "finale",
+      "after the",
+      "once you",
+      "heist",
+      "quest",
+      "missable",
+      "epilogue",
+      "lucia and",
+      "jason and",
+      "during",
+      "available"
+    ]
   },
-
   "graph": {
     "densify_units": 0.1,
     "snap_end_units": 0.25,
@@ -145,22 +627,32 @@
     "gap_link_speed_mps": 8,
     "snap_link_speed_mps": 13,
     "gap_report_max_units": 8,
-    "water_raster_px_per_unit": 8
+    "water_raster_px_per_unit": 8,
+    "ramp_search_units": 12
   },
-
   "access": {
     "drive_by_max_m": 25,
-    "max_dry_wet_m": 15,
     "swim_max_wet_m": 120,
-    "far_walk_m": 400
+    "offroad_walk_m": 200,
+    "grid_px_per_unit": 4,
+    "swim_mps": 1.5,
+    "direct_walk_max_s": 120,
+    "direct_boat_max_s": 400
   },
-
   "cost": {
-    "speed_mps": { "highway": 42, "main": 30, "street": 20, "minor": 13 },
+    "speed_mps": {
+      "highway": 42,
+      "main": 30,
+      "street": 20,
+      "minor": 13
+    },
     "walk_mps": 5,
     "offroad_factor": 5,
-    "boat_mps": 18, "boat_get_s": 45,
-    "taxi_flat_s": 120, "taxi_fee_extra_usd": 100, "taxi_get_car_s": 90,
+    "boat_mps": 18,
+    "boat_get_s": 45,
+    "taxi_flat_s": 120,
+    "taxi_fee_extra_usd": 100,
+    "taxi_get_car_s": 90,
     "nearby_budget_s": 60,
     "optional_trips": false,
     "trip_fee_s": 30
