@@ -126,3 +126,17 @@ class TestReal:
         p = plan.prepare(data, o)
         assert all(t["car"] and t["cat"] == "flamingos" for t in p["tasks"])
         assert p["short"]["flamingos"]["missing"] > 0 and p["short"]["flamingos"]["cheapest"]
+
+
+def test_boats_start_at_a_known_pickup_and_robberies_are_on():
+    from leonida import access, build, plan
+    d, boats = build.load(), access.load_boats()
+    wet = [s for s in d["sites"] if s["mode"] == "boat"]
+    assert wet and all(0 <= s["pickup"] < len(boats) for s in wet)
+    for s in wet:
+        b = boats[s["pickup"]]
+        gap = min(((s["way"] - [b["x"], b["y"]]) ** 2).sum(1)) ** .5
+        assert gap < 4, "the way passes the place where the boat lies"
+        assert abs(s["way"][-1][0] - s["x"]) < .5 and abs(s["way"][-1][1] - s["y"]) < .5
+    on = plan.default_cats(d)
+    assert {"bank_jobs", "bank_vaults", "stickups", "smash", "payday", "gangs"} <= on and "target_decks" not in on

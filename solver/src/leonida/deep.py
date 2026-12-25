@@ -16,8 +16,8 @@ CPUS = max(1, (plan.os.cpu_count() or 2) - 2)
 
 def presets(data) -> dict:
     now = plan.default_cats(data)
-    P = {"everything": {"label": "Everything available now", "cats": now},
-         "everything-later": {"label": "Everything, robberies included", "cats": plan.default_cats(data, False)},
+    P = {"everything": {"label": "Everything you need", "cats": now},
+         "everything-trips": {"label": "Everything you need, off-road trips allowed", "cats": now, "optional_trips": True},
          "calm": {"label": "Calm collecting run", "cats": now & {"cards", "flamingos", "waink", "reading", "styles", "playlists",
                                                                   "meditations", "hoops"}}}
     for c in ("flamingos", "waink", "reading", "styles", "hoops", "stunts", "drones"):

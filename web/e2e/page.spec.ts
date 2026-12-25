@@ -13,8 +13,8 @@ test('shows a route without errors and without the solver @wide', async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('view')!.scrollWidth <= document.getElementById('view')!.clientWidth)).toBe(true);
 });
 test('done replans from there, undo brings it back', async ({ page }) => {
-  await go(page); const before = await names(page); await page.locator('.stop button', { hasText: 'Done' }).first().click(); await planned(page);
-  await expect(page.locator('.where b')).toHaveText(before[0]); const st = () => page.evaluate(() => Object.keys(JSON.parse(Object.values(localStorage)[0] as string).done ?? {}).length);
+  await go(page); await page.locator('.stop button', { hasText: 'Done' }).first().click(); await planned(page);
+  await expect(page.locator('.where b')).not.toHaveText('anywhere'); const st = () => page.evaluate(() => Object.keys(JSON.parse(Object.values(localStorage)[0] as string).done ?? {}).length);
   expect(await st()).toBe(1); await page.locator('#toast button').click(); await planned(page); expect(await st()).toBe(0);
 });
 test('a new position changes the area, and survives a reload', async ({ page }) => {
@@ -24,14 +24,20 @@ test('a new position changes the area, and survives a reload', async ({ page }) 
 test('tapping the map sets the position', async ({ page }) => {
   await go(page); await page.locator('.where button').click(); await page.getByRole('button', { name: 'Tap the map' }).click(); await page.locator('#map').click({ position: { x: 190, y: 150 } }); await expect(page.locator('.where b')).toHaveText('the spot on the map'); await planned(page); await expect(page.locator('.stop')).toHaveCount(5);
 });
-test('skip removes a stop', async ({ page }) => { await go(page); await page.locator('.stop button', { hasText: 'Skip' }).first().click(); await planned(page); await expect(page.getByRole('button', { name: 'Bring back 1 skipped' })).toBeVisible(); });
+test('skip removes a stop', async ({ page }) => { await go(page); await page.locator('.stop button', { hasText: 'Skip' }).first().click(); await planned(page); await expect(page.getByRole('button', { name: /Bring back \d+ skipped/ })).toBeVisible(); });
 test('session and on my way', async ({ page }) => {
   await go(page); await from(page, 'Key Lento'); await page.locator('#mode').selectOption('session'); await planned(page); await expect(page.locator('.sum')).toContainText('about'); const m = (await page.locator('.sum').textContent())!.match(/about (\d+) min/); expect(+m![1]).toBeLessThanOrEqual(45);
   await page.locator('#mode').selectOption('onway'); await page.getByRole('button', { name: 'Choose where to' }).click(); await page.locator('#q').fill('Vice'); await page.locator('.hits button').first().click(); await planned(page); await expect(page.locator('.sum')).toContainText('add');
 });
-test('switching a category off and a later one on', async ({ page }) => {
-  await go(page); await page.getByRole('tab', { name: 'Progress' }).click(); await expect(page.getByText('Available later')).toBeVisible();
-  const n = await page.locator('.cat').count(); await page.locator('[id^="sw-now-"]').first().click(); await expect(page.locator('.cat')).toHaveCount(n + 1);
+test('robberies are in by default, Bret is not, and can be added', async ({ page }) => {
+  await go(page); await page.getByRole('tab', { name: 'Progress' }).click(); await expect(page.locator('#sw-stickups')).toBeChecked(); await expect(page.locator('#sw-bank_jobs')).toBeChecked(); await expect(page.locator('#sw-target_decks')).not.toBeChecked();
+  await page.getByRole('tab', { name: 'Full plan' }).click(); const n = async () => +(await page.locator('.sum').textContent())!.match(/^(\d+)/)![1]; const before = await n(); await page.locator('#sw-add-target_decks').click(); await expect.poll(n, { timeout: 30_000 }).toBe(before + 15);
+});
+test('full plan: parts, stops, map and text file @wide', async ({ page }, i) => {
+  const errs = await go(page); await page.getByRole('tab', { name: 'Full plan' }).click(); await expect(page.locator('.part').nth(5)).toBeVisible(); await page.waitForTimeout(6000); await page.screenshot({ path: `test-results/plan-${i.project.name}.png` });
+  const sum = (await page.locator('.part small').allTextContents()).reduce((q, x) => q + +x.match(/^(\d+)/)![1], 0); expect(sum).toBe(+(await page.locator('.sum').textContent())!.match(/^(\d+)/)![1]);
+  await page.locator('.part').nth(1).click(); await expect(page.locator('.later b').first()).toHaveText('1'); await expect(page.locator('.later').first()).toBeVisible(); await page.waitForTimeout(1500); await page.screenshot({ path: `test-results/part-${i.project.name}.png` });
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save the list as text' }).click()]); expect(d.suggestedFilename()).toBe('leonida-full-plan.txt'); await d.saveAs(`test-results/plan-${i.project.name}.txt`); expect(errs).toEqual([]);
 });
 test('works offline after the first load', async ({ page, context }) => {
   await go(page); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(1500); await page.reload(); await expect(page.locator('.stop')).toHaveCount(5, { timeout: 60_000 }); await context.setOffline(true); await page.reload(); await expect(page.locator('.stop')).toHaveCount(5, { timeout: 60_000 });

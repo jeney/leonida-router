@@ -6,19 +6,21 @@ export interface Task {
 export interface Group { id: string; cat: string; set: string | null; need: number }
 export interface Cat {
   id: string; label: string; class: string; need?: number; game_total?: number; unit?: string; note?: string;
-  stop_s: number; display?: string; bonus?: boolean; now: boolean;
+  stop_s: number; display?: string; bonus?: boolean; now: boolean; std: boolean;
 }
 export interface CardSet { id: string; name: string; size: number; missing: number }
-export type Site = [x: number, y: number, half: number, node: number, offroad: number, mode: string];
+export type Site = [x: number, y: number, half: number, node: number, offroad: number, mode: string, pickup?: number];
+/** One drawn piece of a leg: on the road, on foot, or on the water. */
+export interface Line { leg: number; off: '' | 'foot' | 'wet'; pts: [number, number][] }
 export interface Cost {
   speed_mps: Record<'highway' | 'main' | 'street' | 'minor', number>; walk_mps: number; boat_mps: number; boat_get_s: number;
   taxi_flat_s: number; taxi_get_car_s: number; nearby_budget_s: number;
 }
 export interface Points {
-  build: string; attribution: string; sites: Site[]; tasks: Task[]; groups: Group[]; cats: Cat[]; sets: CardSet[];
+  build: string; attribution: string; sites: Site[]; boats: [string, number, number][]; tasks: Task[]; groups: Group[]; cats: Cat[]; sets: CardSet[];
   rank: { alone_s: Record<string, number>; skip: string[]; chosen: string[] } | null; cost: Cost; link_mps: [number, number];
 }
-export interface GraphFile { build: string; nodes: number[]; edges: number[][]; direct: [number, number, number][] }
+export interface GraphFile { build: string; nodes: number[]; edges: number[][]; ways: Record<string, number[]>; direct: [number, number, number][] }
 export interface PlanFile { name: string; label: string; order: string[]; total: number; stops: number; order_gap?: number }
 
 export interface Options {
@@ -28,7 +30,7 @@ export interface Options {
 }
 export interface Leg { id: string; travel: number; stop: number; mode: string }
 export interface Short { missing: number; cheapest: string[] }
-export interface Route { legs: Leg[]; total: number; short: Record<string, Short>; lines: { mode: string; pts: [number, number][] }[]; added?: number }
+export interface Route { legs: Leg[]; total: number; short: Record<string, Short>; lines: Line[]; added?: number }
 export type Mode =
   | { kind: 'full'; ms: number; init?: string[] }
   | { kind: 'session'; minutes: number }

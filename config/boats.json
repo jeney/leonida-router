@@ -1,0 +1,21 @@
+{
+  "_comment": "Where a boat can be taken. Marinas and docks from the CC BY map data, plus single boats and jet skis that lie in open water or at a dock. Boats on trailers, in garages, locked, or tied to the story are left out. Edit freely, then run build-data.",
+  "pickups": [
+    {"x": 431.3, "y": 692.7, "name": "Key Lento Marina Club"}, {"x": 565.3, "y": 453.0, "name": "Washington Beach Marina"},
+    {"x": 554.4, "y": 515.5, "name": "Vice Beach Marina, Ocean Beach"}, {"x": 432.2, "y": 695.1, "name": "Brian's Boat Works & Marina"},
+    {"x": 408.2, "y": 719.8, "name": "Key Lento Marina, west"}, {"x": 507.9, "y": 507.2, "name": "Shoreline Marina"},
+    {"x": 505.9, "y": 482.8, "name": "Bayside Marina"}, {"x": 380.9, "y": 483.3, "name": "Buckskin Marina"},
+    {"x": 483.2, "y": 585.7, "name": "Peacock Bay Marina"}, {"x": 316.4, "y": 717.0, "name": "Goose Key Marina"},
+    {"x": 542.0, "y": 457.8, "name": "Vice Beach Marina"}, {"x": 350.9, "y": 617.5, "name": "Mariana Marina"},
+    {"x": 522.0, "y": 391.4, "name": "Waning Sands Marina"}, {"x": 560.7, "y": 550.5, "name": "Dalton Island Marina"},
+    {"x": 523.0, "y": 572.9, "name": "Gloriana Key Marina"}, {"x": 547.2, "y": 415.5, "name": "Flamingo Island Boat Ramp"},
+    {"x": 451.7, "y": 683.4, "name": "The Keys Marina"}, {"x": 452.8, "y": 681.6, "name": "Key Lento Marina, north"},
+    {"x": 431.7, "y": 657.8, "name": "Marina north of Key Lento"},
+    {"x": 306.94, "y": 375.44, "name": "Port Gellhorn dock (Squalo)"}, {"x": 410.0, "y": 249.3, "name": "Moreau River dock (boat, jet skis)"},
+    {"x": 331.8, "y": 505.8, "name": "Bay jet ski (Seashark)"}, {"x": 384.9, "y": 663.7, "name": "Airboat landing, south Grassrivers"},
+    {"x": 393.5, "y": 450.9, "name": "Grassrivers dock (airboat)"}, {"x": 408.7, "y": 464.9, "name": "Grassrivers airboat"},
+    {"x": 356.9, "y": 640.7, "name": "Airboat at the water's edge"}, {"x": 388.3, "y": 634.5, "name": "Grassrivers jet ski (Seashark)"},
+    {"x": 487.1, "y": 577.0, "name": "Pink speedboat"}, {"x": 468.2, "y": 587.7, "name": "Mansion jet ski (Seashark)"},
+    {"x": 524.3, "y": 467.8, "name": "Dock speedboat (Blade 500)"}
+  ]
+}

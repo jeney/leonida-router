@@ -5,7 +5,7 @@ let E: Engine;
 const get = async (n: string) => { const r = await fetch(`${import.meta.env.BASE_URL}data/${n}`); if (!r.ok) throw new Error(`${n}: ${r.status}`); return r; };
 export type Ask =
   | { k: 'init'; stops: Record<string, number>; access: Record<string, string>; speeds: Record<string, number> }
-  | { k: 'route'; o: Options; mode: Mode } | { k: 'sets'; o: Options } | { k: 'stops'; stops: Record<string, number>; access: Record<string, string> }
+  | { k: 'route'; o: Options; mode: Mode } | { k: 'sets'; o: Options } | { k: 'lines'; order: string[]; start: Options['start']; end: Options['end'] } | { k: 'stops'; stops: Record<string, number>; access: Record<string, string> }
   | { k: 'drive'; a: { x: number; y: number }; b: { x: number; y: number } } | { k: 'speeds'; speeds: Record<string, number> };
 
 let base: Cost;
@@ -17,6 +17,7 @@ async function run(m: Ask, id: number) {
       E = new Engine(p, g, b); E.setStops(m.stops, m.access); base = p.cost; if (Object.keys(m.speeds).length) speeds(m.speeds, id); return true;
     }
     case 'route': return E.route(m.o, m.mode);
+    case 'lines': return E.lines(m.order, m.start, m.end);
     case 'sets': return E.setTimes(m.o);
     case 'stops': E.setStops(m.stops, m.access); return true;
     case 'drive': return E.drive(m.a, m.b);

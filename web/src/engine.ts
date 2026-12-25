@@ -2,7 +2,7 @@
 import { Graph, unpack } from './graph';
 import { prepare, type World } from './plan';
 import { Search } from './search';
-import type { Cost, GraphFile, Leg, Mode, Options, Points, Route } from './types';
+import type { Cost, GraphFile, Leg, Line, Mode, Options, Points, Route } from './types';
 
 export class Engine {
   T: Float32Array; S: number; g: Graph; private cls: Map<string, string>; private by: Map<string, number>; private half: number[];
@@ -49,26 +49,41 @@ export class Engine {
     return bf ? [...order.slice(0, bi), bf, ...order.slice(bi)] : order;
   }
   private legs(order: string[], w: World, st: Float64Array | null, o: Options) {
-    const out: Leg[] = [], lines: Route['lines'] = []; let total = 0, prev = -1; const sites = this.p.sites;
-    order.forEach((id, i) => {
+    const out: Leg[] = []; let total = 0, prev = -1; const sites = this.p.sites;
+    order.forEach(id => {
       const t = w.tasks[this.by.get(id)!], s = sites[t.s], travel = prev < 0 ? (st ? st[t.s] : 0) : w.T[prev * this.S + t.s]; let mode = s[5];
       const base = prev < 0 ? travel : this.T[prev * this.S + t.s]; if (o.taxi && travel < base - 1) mode = 'taxi';
       out.push({ id, travel, stop: t.t, mode }); total += travel + t.t;
-      if (i < 40 && prev !== t.s) lines.push({ mode, pts: this.path(prev < 0 ? o.start : prev, t.s) });
       prev = t.s;
     });
-    if (o.end && order.length) lines.push({ mode: 'end', pts: this.path(prev, o.end) });
-    return { legs: out, total, lines };
+    return { legs: out, total, lines: this.lines(order, o.start, o.end, 30) };
   }
-  private path(a: number | { x: number; y: number } | null, b: number | { x: number; y: number }): [number, number][] {
+  /** The way from the road to a site: a walk, a swim, or a walk to a boat and the trip on water. */
+  private way(i: number): Line['pts'] {
+    const s = this.p.sites[i], q = this.g.f.ways[i], out: Line['pts'] = []; if (!q) return [[s[0], s[1]]];
+    let x = 0, y = 0; for (let k = 0; k < q.length; k += 2) { x += q[k]; y += q[k + 1]; out.push([x / 100, y / 100]); } out.push([s[0], s[1]]); return out;
+  }
+  private path(a: number | { x: number; y: number } | null, b: number | { x: number; y: number }): Omit<Line, 'leg'>[] {
     if (a === null) return [];
-    if (typeof b !== 'number') return this.path(b, a as number).reverse();
-    const s = this.p.sites, B = s[b], end: [number, number] = [B[0], B[1]];
-    if (typeof a !== 'number') { const e = this.g.enter(a.x, a.y); this.g.run(e.seeds, B[3]); return [[a.x, a.y], e.p, ...this.g.line(-1, B[3]).pts, end]; }
-    const A = s[a], beg: [number, number] = [A[0], A[1]], drive = A[3] === B[3] ? { pts: [] as [number, number][] } : this.g.line(A[3], B[3]);
+    if (typeof b !== 'number') return this.path(b, a as number).reverse().map(l => ({ ...l, pts: l.pts.slice().reverse() }));
+    const s = this.p.sites, B = s[b], off = (i: number): Line['off'] => (s[i][5] === 'boat' || s[i][5] === 'swim' ? 'wet' : 'foot');
+    if (typeof a !== 'number') { const e = this.g.enter(a.x, a.y); this.g.run(e.seeds, B[3]); return [{ off: 'foot', pts: [[a.x, a.y], e.p] }, { off: '', pts: [e.p, ...this.g.line(-1, B[3]).pts] }, { off: off(b), pts: this.way(b) }]; }
+    const A = s[a], same = A[3] === B[3], drive = same ? { pts: [] as Line['pts'] } : this.g.line(A[3], B[3]);
     // walked or sailed straight from one stop to the next
-    if (this.T[a * this.S + b] < this.g.dist[B[3]] + A[2] + B[2] - 1 && A[3] !== B[3]) return [beg, end];
-    return [beg, ...drive.pts, end];
+    if (same || this.T[a * this.S + b] < this.g.dist[B[3]] + A[2] + B[2] - 1) return [{ off: off(b), pts: [[A[0], A[1]], [B[0], B[1]]] }];
+    return [{ off: off(a), pts: this.way(a).reverse() }, { off: '', pts: drive.pts }, { off: off(b), pts: this.way(b) }];
+  }
+  private drawn = new Map<string, Omit<Line, 'leg'>[]>();
+  /** Lines for a whole route. Remembered per pair of stops, because most legs stay the same after a tick. */
+  lines(order: string[], start: Options['start'], end: Options['end'], max = Infinity): Line[] {
+    const out: Line[] = []; let prev = -1;
+    order.slice(0, max).forEach((id, leg) => {
+      const s = this.p.tasks[this.by.get(id)!].s; if (s === prev) return; const k = `${prev}:${s}`;
+      let l = prev < 0 ? this.path(start, s) : this.drawn.get(k); if (!l) this.drawn.set(k, (l = this.path(prev, s)));
+      for (const x of l) if (x.pts.length > 1) out.push({ ...x, leg }); prev = s;
+    });
+    if (end && prev >= 0 && order.length <= max) for (const x of this.path(prev, end)) if (x.pts.length > 1) out.push({ ...x, leg: order.length });
+    return out;
   }
   /** Direct drive between two positions, with metres per road kind (for calibration). */
   drive(a: { x: number; y: number }, b: { x: number; y: number }) {
@@ -80,5 +95,5 @@ export class Engine {
   setTimes(o: Options, ms = 60) {
     return Object.fromEntries(this.p.sets.map(x => { const w = this.world(), p = prepare(w, { ...o, cats: ['cards'], sets: [x.id] }), s = new Search(w.T, this.S, p, null, null); s.greedy(); s.anneal(ms, 30); return [x.id, { s: s.L, left: s.o.length }]; }));
   }
-  retime(cost: Cost, progress?: (f: number) => void) { this.p.cost = cost; this.g.speed(cost); this.T = this.g.matrix(progress); return this.T; }
+  retime(cost: Cost, progress?: (f: number) => void) { this.p.cost = cost; this.g.speed(cost); this.drawn.clear(); this.T = this.g.matrix(progress); return this.T; }
 }

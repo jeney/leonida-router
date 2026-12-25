@@ -5,7 +5,7 @@ const U = 32;
 export class Graph {
   n: number; nx: Float32Array; private head: Int32Array; private adj: Int32Array; private to: Int32Array; w: Float32Array;
   dist: Float64Array; private from: Int32Array;
-  constructor(private f: GraphFile, private p: Points, public cost: Cost) {
+  constructor(public f: GraphFile, private p: Points, public cost: Cost) {
     this.n = f.nodes.length / 2; this.nx = Float32Array.from(f.nodes, v => v / 100);
     const E = f.edges.length; this.w = new Float32Array(E); this.head = new Int32Array(this.n + 1); this.adj = new Int32Array(2 * E); this.to = new Int32Array(2 * E);
     for (const e of f.edges) { this.head[e[0] + 1]++; this.head[e[1] + 1]++; }

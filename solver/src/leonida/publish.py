@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 
-from . import paths, plan, scope
+from . import access, paths, plan, scope
 
 PLACE_KINDS = {"shop", "food", "hotel", "transport", "leisure", "civic", "nature", "building"}
 
@@ -69,19 +69,20 @@ def run(data) -> dict:
             r["h"] = p["hideout_of"]
         tasks.append(r)
     keep = ("id", "label", "class", "need", "game_total", "unit", "note", "stop_s", "display", "bonus")
-    cats = [{**{k: c[k] for k in keep if c.get(k) is not None}, "now": c.get("available_now", True)} for c in data["cats"].values()]
+    cats = [{**{k: c[k] for k in keep if c.get(k) is not None}, "now": c.get("available_now", True), "std": c.get("enabled", True)} for c in data["cats"].values()]
     rank = plan.saved_plan("sets")
     build_id = hashlib.sha256(q.tobytes() + json.dumps(tasks).encode()).hexdigest()[:12]
     sizes = {"points.json": _dump("points.json", {
         "build": build_id, "attribution": paths.ATTRIBUTION, "commit": src["commit"],
-        "sites": [[round(s["x"], 2), round(s["y"], 2), round(s["half"], 1), data["ids"][s["node"]], int(s["offroad"]), s["mode"]] for s in data["sites"]],
-        "tasks": tasks, "groups": data["groups"], "cats": cats, "sets": [{k: s[k] for k in ("id", "name", "size", "missing")} for s in data["card_sets"]],
+        "sites": [[round(s["x"], 2), round(s["y"], 2), round(s["half"], 1), data["ids"][s["node"]], int(s["offroad"]), s["mode"], *([s["pickup"]] if "pickup" in s else [])] for s in data["sites"]],
+        "boats": [[b["name"], b["x"], b["y"]] for b in access.load_boats()], "tasks": tasks, "groups": data["groups"], "cats": cats, "sets": [{k: s[k] for k in ("id", "name", "size", "missing")} for s in data["card_sets"]],
         "rank": rank, "cost": cfg["cost"], "link_mps": [cfg["graph"]["snap_link_speed_mps"], cfg["graph"]["gap_link_speed_mps"]]})}
     d = data["direct"]
     i, j = np.where(np.triu(np.isfinite(d), 1))
     sizes["graph.json"] = _dump("graph.json", {
         "build": build_id, "nodes": np.round(data["node_xy"] * 100).astype(int).ravel().tolist(),
         "edges": [[a, b, round(ln, 1), k, *flat(simplify(ch, 0.03))] for a, b, ln, k, ch in data["edges"]],
+        "ways": {i: flat(simplify(s["way"], 0.12)) for i, s in enumerate(data["sites"]) if s.get("offroad") and len(s.get("way", ())) > 1},
         "direct": [[int(a), int(b), round(float(d[a, b]), 1)] for a, b in zip(i, j)]})
     sizes["base.json"] = _dump("base.json", {
         "land": [[flat(simplify(r, 0.03)) for r in poly if len(r) > 3] for poly in raw["land"]],
@@ -89,6 +90,8 @@ def run(data) -> dict:
         "districts": [{"n": x["name"], "x": x["x"], "y": x["y"]} for x in extra["districts"]],
         "places": [[p["name"], round(p["x"], 1), round(p["y"], 1), p.get("area") or ""] for p in extra["places"] if p["kind"] in PLACE_KINDS]})
     index = []
+    for f in (out / "plans").glob("*.json"):
+        f.unlink()  # old plans; the checkpoints stay in build/plans
     for f in sorted((paths.BUILD / "plans").glob("*.json")):
         pl = json.loads(f.read_text())
         if "order" not in pl:

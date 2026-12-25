@@ -12,6 +12,7 @@ Scope decisions live in [`config/scope.json`](config/scope.json). The routing de
 ## The page
 
 - **Route**: say where you are (tap the map or search a place), get the next stops, tick or skip them. Every tick replans from there in about 2 seconds. Also: "I have 45 minutes", "On my way to a place", a calm collecting run, or one kind only.
+- **Full plan**: the whole route on the map and as a list, cut into parts of about an hour, plus what is left out to save time and a switch to add it back. Can be saved as a text list.
 - **Progress**: every category with its target, an on/off switch and "available later". Tick single points on the map or everything in view, and choose card sets.
 - **Settings**: car only, off-road trips, taxi, stop times, driving speeds from timed drives, progress file, Save Garage import, your own solver.
 
@@ -78,6 +79,8 @@ The page can ask your computer for a deeper route. Without it, the page works th
 Only the deployed page's address may call it (`--origin` changes that).
 
 ## Your corrections
+
+`config/boats.json` lists where a boat can be taken. Boat trips start and end there.
 
 All correction files are in `solver/data/overrides/`. They are kept apart from the data, so a data update never erases them:
 

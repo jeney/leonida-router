@@ -65,13 +65,13 @@
   "car_only": true,
   "optional_trips": false,
   "start": null,
-  "pool": 88,
-  "pool_sha": "01f13b57ee99b277341a9f153ad6b1fb67c16834b0f63844e257f7518019fe17",
+  "pool": 92,
+  "pool_sha": "8b18e9dab4b950b5f4880c17882dbc33c1164dbf5690e8c7bf80eb3ff25dcca8",
   "short": {
-   "flamingos": 12
+   "flamingos": 8
   },
-  "deep_s": 6023.9,
-  "stops_s": 528.0
+  "deep_s": 6741.3,
+  "stops_s": 552.0
  },
  {
   "name": "flamingos-trips",
@@ -105,7 +105,7 @@
   "pool": 126,
   "pool_sha": "6ba8da79289cc9eec185b0ad02e7e23ea653095e3fd94686b49dd544954ed8bf",
   "short": {},
-  "deep_s": 5755.1,
+  "deep_s": 6173.9,
   "stops_s": 600.0
  },
  {
@@ -167,21 +167,26 @@
  {
   "name": "everything",
   "cats": [
+   "bank_jobs",
+   "bank_vaults",
    "cards",
    "drones",
    "flamingos",
+   "gangs",
    "hoops",
    "meditations",
    "minigolf",
+   "payday",
    "playlists",
    "pool",
    "race_golds",
    "races",
    "ranges",
    "reading",
+   "smash",
+   "stickups",
    "stunts",
    "styles",
-   "target_decks",
    "videogames",
    "waink"
   ],
@@ -206,33 +211,37 @@
   "car_only": false,
   "optional_trips": false,
   "start": null,
-  "pool": 1324,
-  "pool_sha": "f63fc6ac231823e3126a931c5ccebbb95ef18dedbf10170b2f96e9a3808111c5",
+  "pool": 1512,
+  "pool_sha": "3a6f8175234bad85556ed5576bfcaba019b12d3d13abfd106da4c7974375d411",
   "short": {
-   "flamingos": 13
+   "flamingos": 11
   },
-  "deep_s": 59035.6,
-  "stops_s": 34052.0
+  "deep_s": 98087.9,
+  "stops_s": 71832.0
  },
  {
   "name": "everything-after-progress",
   "cats": [
+   "bank_jobs",
+   "bank_vaults",
    "cards",
    "drones",
    "flamingos",
+   "gangs",
    "hoops",
    "meditations",
    "minigolf",
+   "payday",
    "playlists",
    "pool",
    "race_golds",
    "races",
    "ranges",
    "reading",
+   "smash",
    "stickups",
    "stunts",
    "styles",
-   "target_decks",
    "videogames",
    "waink"
   ],
@@ -583,12 +592,10 @@
    "x": 305.8,
    "y": 379.8
   },
-  "pool": 983,
-  "pool_sha": "844401985e9ff770c2869f82056cff00f86d1a05288316f49483f33dced991c6",
-  "short": {
-   "flamingos": 1
-  },
-  "deep_s": 59370.8,
-  "stops_s": 36083.0
+  "pool": 1084,
+  "pool_sha": "7d9f86d31950c6c5964612c0fd169aac25ddb7b7ea9412358bbcffbd4cf017af",
+  "short": {},
+  "deep_s": 93192.1,
+  "stops_s": 69410.0
  }
 ]

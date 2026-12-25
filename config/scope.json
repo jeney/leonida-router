@@ -337,7 +337,7 @@
       "robbery_like": true,
       "stop_s": 420,
       "enabled": true,
-      "available_now": false,
+      "available_now": true,
       "units": "name"
     },
     {
@@ -354,7 +354,7 @@
       "robbery_like": true,
       "stop_s": 240,
       "enabled": true,
-      "available_now": false
+      "available_now": true
     },
     {
       "id": "bank_vaults",
@@ -372,7 +372,7 @@
       "note": "Separate stop at the 8 large banks.",
       "stop_s": 600,
       "enabled": true,
-      "available_now": false
+      "available_now": true
     },
     {
       "id": "payday",
@@ -388,7 +388,7 @@
       "robbery_like": true,
       "stop_s": 240,
       "enabled": true,
-      "available_now": false
+      "available_now": true
     },
     {
       "id": "smash",
@@ -404,7 +404,7 @@
       "robbery_like": true,
       "stop_s": 180,
       "enabled": true,
-      "available_now": false
+      "available_now": true
     },
     {
       "id": "stickups",
@@ -420,7 +420,7 @@
       "robbery_like": true,
       "stop_s": 90,
       "enabled": true,
-      "available_now": false
+      "available_now": true
     },
     {
       "id": "races",
@@ -502,7 +502,8 @@
       "need": 15,
       "game_total": 15,
       "stop_s": 30,
-      "enabled": true,
+      "enabled": false,
+      "note": "Bret has to contact you first, and each deck opens after the one before. Off unless you switch it on.",
       "available_now": true
     },
     {
@@ -632,7 +633,7 @@
   },
   "access": {
     "drive_by_max_m": 25,
-    "swim_max_wet_m": 120,
+    "swim_max_wet_m": 250,
     "offroad_walk_m": 200,
     "grid_px_per_unit": 4,
     "swim_mps": 1.5,

@@ -11,6 +11,7 @@ import struct
 import subprocess
 
 import numpy as np
+from scipy import ndimage
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
@@ -31,46 +32,74 @@ def binary(name):
     return str(b)
 
 
-def raster_access(sites_xy, g, water, cfg):
+def load_boats() -> list:
+    return json.loads((paths.ROOT / "config" / "boats.json").read_text())["pickups"]
+
+
+def raster_access(sites_xy, boats_xy, g, water, cfg):
     a, cost = cfg["access"], cfg["cost"]
     k = a["grid_px_per_unit"]
     w, h = (X1 - X0) * k, (Y1 - Y0) * k
     xs = X0 + (np.arange(w) + .5) / k
     ys = Y0 + (np.arange(h) + .5) / k
-    land = water.is_land(*np.meshgrid(xs, ys)).astype(np.uint8)
+    land = water.is_land(*np.meshgrid(xs, ys))
+    flags = np.where(land, 1, 2).astype(np.uint8)
     main = np.where(g.comp == g.main)[0]
 
     def cell(xy):
         c = np.floor((np.asarray(xy) - [X0, Y0]) * k).astype(int)
         return np.clip(c[:, 1], 0, h - 1) * w + np.clip(c[:, 0], 0, w - 1)
     mc = cell(g.xy[main])
-    land.reshape(-1)[mc] = 1  # roads and bridges are dry
+    flags.reshape(-1)[mc] |= 1  # roads and bridges are dry; a boat still passes below a bridge
     uc, first = np.unique(mc, return_index=True)
     sc = cell(sites_xy)
-    S = len(sites_xy)
+    # A boat lies in the open water nearest to its pin. Small ponds do not count.
+    lab, n = ndimage.label(flags & 2, structure=np.ones((3, 3)))
+    size = np.bincount(lab.ravel())
+    size[0] = 0
+    wy, wx = np.where(size[lab] >= 2000)
+    d, near = cKDTree(np.c_[wx, wy]).query((np.asarray(boats_xy) - [X0, Y0]) * k - .5)
+    if (d > 4 * k).any():
+        raise SystemExit(f"boat pickups too far from open water: {np.where(d > 4 * k)[0].tolist()}")
+    pc = wy[near] * w + wx[near]
+    S, B = len(sites_xy), len(pc)
     fi, fo = paths.BUILD / "access.in", paths.BUILD / "access.out"
     with open(fi, "wb") as f:
-        f.write(struct.pack("<4i6f", w, h, len(uc), S, U / k, cost["walk_mps"], a["swim_mps"], cost["boat_mps"],
+        f.write(struct.pack("<5i6f", w, h, len(uc), S, B, U / k, cost["walk_mps"], a["swim_mps"], cost["boat_mps"],
                             a["direct_walk_max_s"], a["direct_boat_max_s"]))
-        f.write(land.tobytes())
-        for arr in (uc, main[first], sc):
+        f.write(flags.tobytes())
+        for arr in (uc, main[first], sc, pc):
             f.write(arr.astype(np.int32).tobytes())
     subprocess.run([binary("access"), str(fi), str(fo), str(max(1, (os.cpu_count() or 2) // 2))], check=True)
     raw = fo.read_bytes()
     rec = np.dtype([("t", "<f4"), ("wet", "<f4"), ("node", "<i4")])
-    foot = np.frombuffer(raw, rec, S)
-    boat = np.frombuffer(raw, rec, S, S * 12)
-    dw = np.frombuffer(raw, "<f4", S * S, 2 * S * 12).reshape(S, S)
-    db = np.frombuffer(raw, "<f4", S * S, 2 * S * 12 + 4 * S * S).reshape(S, S)
+    at = 0
+
+    def take(dtype, n):
+        nonlocal at
+        out = np.frombuffer(raw, dtype, n, at)
+        at += out.nbytes
+        return out
+    foot, boat, pick = take(rec, S), take(rec, S), take(rec, B)
+    dw, db = take("<f4", S * S).reshape(S, S), take("<f4", S * S).reshape(S, S)
+
+    def lines(n):
+        out = []
+        for _ in range(n):
+            c = take("<i4", int(take("<i4", 1)[0]))
+            out.append(np.c_[X0 + (c % w + .5) / k, Y0 + (c // w + .5) / k])
+        return out
+    ways = lines(S), lines(S), lines(B)
     fi.unlink(); fo.unlink()
-    return foot, boat, dw, db
+    return foot, boat, pick, dw, db, ways
 
 
 def site_access(sites, g, water, cfg):
-    """Fill mode, half, node for every site. Returns the direct (no car) times."""
+    """Fill mode, half, node, way (and pickup) for every site. Returns the direct (no car) times."""
     a, cost = cfg["access"], cfg["cost"]
     xy = np.array([[s["x"], s["y"]] for s in sites])
-    foot, boat, dw, db = raster_access(xy, g, water, cfg)
+    boats = load_boats()
+    foot, boat, pick, dw, db, (wf, wb, wp) = raster_access(xy, [[b["x"], b["y"]] for b in boats], g, water, cfg)
     main = np.where(g.comp == g.main)[0]
     near_d, near_j = cKDTree(g.xy[main]).query(xy)
     for i, s in enumerate(sites):
@@ -80,13 +109,14 @@ def site_access(sites, g, water, cfg):
             continue
         t, wet = float(foot["t"][i]), float(foot["wet"][i])
         tb = cost["boat_get_s"] / 2 + float(boat["t"][i])
-        if wet <= a["swim_max_wet_m"] and t <= tb:
+        if wet <= 15 or (wet <= a["swim_max_wet_m"] and t <= tb):
             off = (t - wet / a["swim_mps"]) * cost["walk_mps"] + wet
             mode = "swim" if wet > 15 else "short_walk"
-            s.update(mode=mode, half=t, node=int(foot["node"][i]), wet=wet, off=off)
+            s.update(mode=mode, half=t, node=int(foot["node"][i]), wet=wet, off=off, way=wf[i])
         else:
-            s.update(mode="boat", half=tb, node=int(boat["node"][i]), wet=float(boat["wet"][i]),
-                     off=float(boat["t"][i]) * cost["boat_mps"])
+            b = int(boat["node"][i])
+            s.update(mode="boat", half=tb, node=int(pick["node"][b]), wet=float(boat["wet"][i]), pickup=b,
+                     off=float(boat["t"][i]) * cost["boat_mps"], way=np.concatenate([wp[b], wb[i]]))
         s["offroad"] = s["mode"] != "short_walk" or s["off"] > a["offroad_walk_m"]
         if s["offroad"]:
             s["half"] += cost["trip_fee_s"] / 2

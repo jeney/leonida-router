@@ -45,7 +45,7 @@ def main(argv=None):
             print("skip:", ", ".join(r["skip"]))
         chosen = plan.saved_plan("sets")["chosen"]
         for name in a.plan or P:
-            deep.run(data, name, P[name]["label"], plan.Options(cats=P[name]["cats"], sets=chosen), deep.LIMITS[a.time])
+            deep.run(data, name, P[name]["label"], plan.Options(cats=P[name]["cats"], sets=chosen, optional_trips=P[name].get("optional_trips", False)), deep.LIMITS[a.time])
     elif a.cmd == "publish":
         from . import build, publish
         print(json.dumps(publish.run(build.load()), indent=1))
