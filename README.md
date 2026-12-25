@@ -4,14 +4,28 @@ Plans fast GTA 6 completion runs: choose **which** collectibles and activities t
 
 Two parts:
 
-- `web/`: a static page you can deploy (from step 3 onward; not built yet).
+- `web/`: a static page, live at **<https://jeney.github.io/leonida-router/>**. Works on a phone, offline after the first load, with no server and no account.
 - `solver/`: a local Python/C++ solver that is never deployed.
 
 Scope decisions live in [`config/scope.json`](config/scope.json). The routing design is in [`ROUTING.md`](ROUTING.md).
 
-## Status
+## The page
 
-**Step 1 of 9 is done:** data download, scope filter, dedupe, road graph and a debug map.
+- **Route**: say where you are (tap the map or search a place), get the next stops, tick or skip them. Every tick replans from there in about 2 seconds. Also: "I have 45 minutes", "On my way to a place", a calm collecting run, or one kind only.
+- **Progress**: every category with its target, an on/off switch and "available later". Tick single points on the map or everything in view, and choose card sets.
+- **Settings**: car only, off-road trips, taxi, stop times, driving speeds from timed drives, progress file, Save Garage import, your own solver.
+
+Progress stays in your browser. Routes are the best found, not proven optimal. Times are estimates until you calibrate them.
+
+```sh
+cd web
+npm ci
+npm run dev                  # development
+npx vitest run               # rules and planner, compared with the local solver
+npx vite build && npx playwright test   # real browser (npx playwright install chromium first)
+```
+
+Each push to `main` that changes `web/` deploys it to GitHub Pages.
 
 ## Data and credit
 
@@ -42,6 +56,26 @@ uv venv && uv pip install -e '.[dev]'
 | `report.md` / `report.json` | pin counts compared with game totals, quota shortfalls, dedupe notes, scope decisions |
 | `points.json` | in-scope points after dedupe, with access guess, nearest road node and site |
 | `graph.npz`, `links.json` | the road graph and every link that was added |
+
+## Solver: plans
+
+```sh
+.venv/bin/leonida solve --list                          # ready-made plans
+.venv/bin/leonida solve --plan everything --time good   # quick | good | long | overnight; stops and resumes
+.venv/bin/leonida solve --sets                          # card set ranking and the best 15 of 18
+.venv/bin/leonida publish                               # write matrix, points and plans to web/public/data/
+.venv/bin/python tests/make_fixtures.py                 # refresh the cases shared with the page's tests
+```
+
+## Solver: connect it to the page (optional)
+
+The page can ask your computer for a deeper route. Without it, the page works the same.
+
+1. `.venv/bin/leonida serve` listens on 127.0.0.1:8377 only, and creates a token in `solver/.token` (never committed).
+2. `tailscale serve --bg 8377` gives it an HTTPS address that only your own Tailscale devices can reach. Do not use Funnel. `tailscale serve reset` undoes it.
+3. In the page: Settings, "Your own solver". Paste the `https://….ts.net` address and the token.
+
+Only the deployed page's address may call it (`--origin` changes that).
 
 ## Your corrections
 

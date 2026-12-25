@@ -97,7 +97,8 @@ def site_access(sites, g, water, cfg):
     isboat = np.array([s["mode"] == "boat" for s in sites])
     direct = dw + back / cost["walk_mps"]
     both = isboat[:, None] & isboat[None]
-    return np.where(both, np.minimum(direct, db + back / cost["boat_mps"]), direct)
+    direct = np.where(both, np.minimum(direct, db + back / cost["boat_mps"]), direct)
+    return np.minimum(direct, direct.T)
 
 
 def contract(g, keep: set):

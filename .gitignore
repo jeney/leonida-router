@@ -21,3 +21,6 @@ CLAUDE.local.md
 
 # solver token
 solver/.token
+
+web/test-results/
+web/playwright-report/
