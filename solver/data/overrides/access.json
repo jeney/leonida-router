@@ -1,0 +1,4 @@
+{
+  "_comment": "Your access corrections. Key = any source pin id. access: drive_by | short_walk | swim | boat | dive. extra: any of interior, climb. Kept separate so data updates never erase them.",
+  "points": {}
+}

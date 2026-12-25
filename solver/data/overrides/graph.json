@@ -1,0 +1,6 @@
+{
+  "_comment": "Road graph fixes, by map coordinates (click a link on the debug map to get them). overpass: [x, y] at a highway crossing -> the road crosses on a bridge/tunnel instead of joining the highway. remove_link: [x, y] at the middle of an added link. add_link: [x1, y1, x2, y2].",
+  "overpass": [],
+  "remove_link": [],
+  "add_link": []
+}

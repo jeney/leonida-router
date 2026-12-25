@@ -1,0 +1,20 @@
+# solver: local only
+solver/.venv/
+solver/build/
+solver/data/raw/*.json
+!solver/data/raw/SOURCE.json
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# web (later steps)
+node_modules/
+web/dist/
+
+.env
+.claude/settings.local.json
+
+# private project notes
+CLAUDE.md
+CLAUDE.local.md
