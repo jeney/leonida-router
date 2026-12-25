@@ -91,6 +91,7 @@ All correction files are in `solver/data/overrides/`. They are kept apart from t
 
 - `graph.json`: fix road links (overpass, remove a link, add a link). The debug map gives the exact line to paste.
 - `dedupe.json`: merge, keep apart, or drop pins.
+- `cards.json`: names and places of cards that the map data lacks, each with its source. Estimated places say so.
 - `access.json`: correct how a point is reached.
 - `restricted.json`: confirm or reject military-base suggestions.
 

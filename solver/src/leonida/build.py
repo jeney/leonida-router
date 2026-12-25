@@ -17,6 +17,17 @@ def _load_raw():
     return {n: json.loads((paths.RAW / f"{n}.json").read_text()) for n in paths.RAW_FILES}
 
 
+def _card_fixes(locations):
+    """Names and positions of cards that the map data lacks (data/overrides/cards.json)."""
+    path = paths.OVERRIDES / "cards.json"
+    ov = json.loads(path.read_text()) if path.exists() else {"rename": {}, "add": []}
+    known = {p["id"] for p in locations}
+    if lost := set(ov["rename"]) - known:
+        raise SystemExit(f"cards.json names pins that are gone: {sorted(lost)}")
+    fixed = [{**p, **{k: v for k, v in ov["rename"].get(p["id"], {}).items() if k in ("type", "name")}} for p in locations]
+    return fixed + [{"kind": "card", "approx": True, **{k: v for k, v in a.items() if k != "source"}} for a in ov["add"]]
+
+
 def _restricted(points, cfg):
     path = paths.OVERRIDES / "restricted.json"
     ov = json.loads(path.read_text()) if path.exists() else {}
@@ -58,7 +69,7 @@ def run(cfg_path=None) -> dict:
     src_meta = json.loads(src.read_text()) if src.exists() else {}
     paths.BUILD.mkdir(parents=True, exist_ok=True)
 
-    pins, scope_rep = scope.filter_scope(raw["locations"], cfg)
+    pins, scope_rep = scope.filter_scope(_card_fixes(raw["locations"]), cfg)
     cats = {c["id"]: c for c in scope.all_categories(cfg)}
     radius = {cid: c["dedupe_radius"] for cid, c in cats.items() if "dedupe_radius" in c}
     points, dedupe_rep = dedupe.dedupe(pins, radius, dedupe.load_overrides())

@@ -62,7 +62,8 @@
           "name": "Vice City Club de Futbol",
           "size": 30,
           "persons": 12,
-          "triples": 9
+          "triples": 8,
+          "sizes": {"badge": 5}
         },
         "Jack Of Hearts card": {
           "name": "Jack of Hearts",
@@ -659,6 +660,6 @@
     "taxi_fee_extra_usd": 100,
     "taxi_get_car_s": 90,
     "nearby_budget_s": 60,
-    "trip_fee_s": 30
+    "trip_fee_s": 0
   }
 }

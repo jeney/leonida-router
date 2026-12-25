@@ -2,5 +2,7 @@
   "_comment": "Manual dedupe fixes. Ids are source pin ids (see the debug map). merge: lists of ids that are one thing. keep_apart: pairs that must stay separate. drop: ids to remove (wrong pins).",
   "merge": [],
   "keep_apart": [],
-  "drop": []
+  "drop": [
+    "card-right-wing-004"
+  ]
 }

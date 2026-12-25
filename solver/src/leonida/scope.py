@@ -10,7 +10,7 @@ from collections import Counter
 from . import paths
 
 # Fields kept from the source. Screenshots and source URLs are dropped.
-KEEP_FIELDS = ("id", "kind", "type", "name", "x", "y", "area", "region", "edition", "confidence")
+KEEP_FIELDS = ("approx", "id", "kind", "type", "name", "x", "y", "area", "region", "edition", "confidence")
 
 
 def load_config(path=None) -> dict:

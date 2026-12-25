@@ -59,10 +59,16 @@ def assign(points: list[dict], card_cat: dict) -> tuple[list[dict], list[dict]]:
         unnamed = []
         for p in pts:
             k, col = parsed[p["id"]]
+            if not k:  # some pins carry only the person's name
+                bare, bare_col = parse("x: " + p["name"].split("·")[0])
+                near = max(set(alias.values()), key=lambda a: SequenceMatcher(None, a, bare).ratio(), default=None)
+                if near and SequenceMatcher(None, near, bare).ratio() > 0.85:
+                    k, col, alias[bare] = bare, bare_col, near
             (people[alias[k]].append((p, col)) if k else unnamed.append(p))
         # who has three variants: people with colour evidence first
         rank = sorted(people, key=lambda k: (-len({c for _, c in people[k] if c}), -len(people[k]), k))
         triples = set(rank[: s["triples"]])
+        sizes = s.get("sizes", {})  # people with another number of cards than one or three
         have = 0
 
         def group(gid, need, members):
@@ -85,10 +91,10 @@ def assign(points: list[dict], card_cat: dict) -> tuple[list[dict], list[dict]]:
             for p, c in lst:
                 by_col[c].append(p)
             plain = by_col.pop("", [])
-            cols = sorted(by_col, key=lambda c: -len(by_col[c]))[:3]
+            cols = sorted(by_col, key=lambda c: -len(by_col[c]))[:sizes.get(k, 3)]
             for c in cols:
                 group(f"{base}:{c}", 1, [(p, f"{base}:{c}") for p in by_col[c]])
-            missing = 3 - len(cols)
+            missing = sizes.get(k, 3) - len(cols)
             if missing and plain:
                 group(f"{base}:other", missing, [(p, p["id"]) for p in plain])
         if have < s["size"] and unnamed:

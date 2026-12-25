@@ -60,8 +60,15 @@ test('no boat here, and the time to get a boat', async ({ page }) => {
   expect((await saved(page)).noboat).toEqual([name]); await page.getByRole('tab', { name: 'Settings' }).click(); await expect(page.getByText(`No boat: ${name}`)).toBeVisible(); await page.locator('#boat_s').fill('200'); await page.locator('#boat_s').blur(); await planned(page); expect((await saved(page)).boat_s).toBe(200);
 });
 test('on an island it asks for a boat', async ({ page }) => {
-  // the deep plan starts on an island, so its first stop is one
-  await go(page); await page.locator('.stop button', { hasText: 'Details' }).first().click(); await page.getByRole('button', { name: "I'm here" }).click(); await expect(page.getByText('Do you have a boat there?')).toBeVisible();
+  await go(page, 'Full plan'); // open the parts until one has a stop that is reached by boat and lies on an island
+  const boat = await page.evaluate(async () => { const p = await (await fetch('data/points.json')).json(), o = JSON.parse(localStorage.getItem('leonida-router-plans')!)[0].order as string[]; return o.map(i => p.tasks.find((t: { id: string }) => t.id === i)).filter(t => p.sites[t.s][5] === 'boat').map(t => t.n as string); });
+  const ask = page.getByText('Do you have a boat there?'); let found = false;
+  for (let i = 0, n = await page.locator('.part').count(); i < n && !found; i++) {
+    await page.locator('.part').nth(i).click(); const all = page.getByRole('button', { name: /^Show all/ }); if (await all.count()) await all.click();
+    for (const name of boat) { const row = page.locator('[id^=part-] + div .later', { hasText: name }); if ((await row.count()) !== 1) continue; await row.click(); await page.getByRole('button', { name: "I'm here" }).click(); found = await ask.isVisible(); break; }
+    if (!found && !(await page.locator('.part[aria-expanded=true]').count())) { await planned(page); continue; } if (!found) await page.locator('.part').nth(i).click();
+  }
+  expect(found).toBe(true);
   const total = async () => { const m = (await page.locator('#sum').textContent())!.match(/(\d+) h (\d+)/)!; return +m[1] * 60 + +m[2]; };
   await page.getByRole('button', { name: 'Yes, I have a boat' }).click(); await planned(page); expect((await saved(page)).pos.boat).toBe(true); expect(await total()).toBeLessThan(1700);
 });
