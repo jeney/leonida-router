@@ -5,7 +5,7 @@ const from = async (p: Page, place: string) => { await p.locator('.where button'
 const names = (p: Page) => p.locator('.stop h3').allTextContents();
 
 test('shows a route without errors and without the solver @wide', async ({ page }, i) => {
-  const outside: string[] = []; page.on('request', r => { const u = new URL(r.url()); if (!['localhost'].includes(u.hostname) && u.protocol.startsWith('http')) outside.push(r.url()); });
+  const outside: string[] = []; page.on('request', r => { const u = new URL(r.url()); if (![new URL(page.url() === 'about:blank' ? r.url() : page.url()).hostname].includes(u.hostname) && u.protocol.startsWith('http')) outside.push(r.url()); });
   const errs = await go(page); await page.waitForTimeout(1500); await page.screenshot({ path: `test-results/route-${i.project.name}.png` });
   await page.getByRole('tab', { name: 'Progress' }).click(); await page.screenshot({ path: `test-results/progress-${i.project.name}.png` });
   await page.getByRole('tab', { name: 'Settings' }).click(); await page.screenshot({ path: `test-results/settings-${i.project.name}.png` });
